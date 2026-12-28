@@ -14,7 +14,7 @@ class UsageEventWindowTest {
     }
 
     @Test fun movingDateForwardRequeriesOnlyRecentEvents() {
-        val nextDay = 100_000 + 86_400_000
+        val nextDay = 100_000L + 86_400_000L
         val window = UsageEventWindows.next(100_000, 10_000, nextDay, 11_000)
         assertTrue(window.clockChanged)
         assertEquals(nextDay - 60_000, window.fromMillis)
