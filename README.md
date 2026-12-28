@@ -16,6 +16,8 @@ This build uses **no AccessibilityService** and requests no GitHub credentials.
 
 The owner's Windows laptop is limited to 5 GB of additional storage for this project. Use VS Code to edit, push to GitHub, then download `kunmit-debug-apk` from the latest successful GitHub Actions run. Install the APK on a real Android phone. Local Android Studio and an emulator are not required. GitHub Actions builds need an available runner and count against the account's applicable usage limits.
 
+The [Phase 1 build and unit tests passed in CI](https://github.com/alinawazcode/kunmit/actions/runs/52341658539). The test device is a **OnePlus 8T 5G**; its Android version still needs to be recorded.
+
 The debug APK is for testing, not public distribution. A signed release and store review are Phase 6.
 
 ## Real-phone Phase 1 test
@@ -30,7 +32,7 @@ The debug APK is for testing, not public distribution. A signed release and stor
 8. Revoke either Usage Access or overlay access. Confirm the app does not claim blocking is active; restore the permission and retry.
 9. Tap **Stop monitoring** and confirm the selected app opens normally.
 
-Record the Android version, phone model, timings, whether the foreground service survived each scenario, and any system battery restrictions. Phase 1 is not complete until this real-device gate is passed.
+Record the Android version, timings, whether the foreground service survived each scenario, and any system battery restrictions. Phase 1 is not complete until this real-device gate is passed.
 
 ## Known problems and release risks
 
@@ -38,7 +40,7 @@ Record the Android version, phone model, timings, whether the foreground service
 - Android may restrict background activity launches or stop foreground services on some devices. The overlay permission is used for the block Activity; behavior must be measured on the test phone.
 - A once-per-second usage query may affect battery life. Measure it during the phone test before treating the design as release-ready.
 - Google Play reviews foreground service types and special-use claims. Phase 1's mechanism is a feasibility experiment, not an assertion of store approval. See [foreground service policy](https://support.google.com/googleplay/android-developer/answer/16559646) and [Android activity launch restrictions](https://developer.android.com/guide/components/activities/secure-bal).
-- CI has not yet been run from this repository. The repository must be pushed before its workflow can provide a test APK.
+- The APK builds, but blocking behavior and Play distribution have not been verified on a phone or by store review.
 
 ## Phase 1 handoff
 
