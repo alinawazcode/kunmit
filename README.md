@@ -6,7 +6,7 @@ Kunmit will earn time in selected Android apps from qualifying GitHub commits. T
 
 - **Phase 0:** Kotlin `:app` and pure Kotlin `:core`, GitHub Actions build.
 - **Phase 1:** Blocking experiment tested successfully on the owner's OnePlus 8T 5G. Exact Android version and measured timings were not recorded.
-- **Phase 2:** Shared daily time balance, multiple selected apps, emergency unlock, Room persistence, and a debug-only fake commit button. The owner verified normal phone behavior; a date-change blocking failure is being fixed and needs a phone retest.
+- **Phase 2:** Complete. Shared daily time balance, multiple selected apps, emergency unlock, Room persistence, and a debug-only fake commit button. CI passed, and the owner reported that the updated app, including the date-change blocking fix, works on the OnePlus 8T 5G. Exact Android version and measured timings were not recorded.
 - **Later phases:** GitHub sign-in and real commit validation are not implemented yet.
 
 ## Low-storage build workflow
