@@ -1,49 +1,48 @@
 # Kunmit
 
-Kunmit is an Android app that will earn time in selected social apps from qualifying GitHub commits. The current code is **Phase 1**, a real-device experiment for blocking one selected app. It does not yet connect to GitHub or grant time. The product rules and later phases are in [PLAN.md](PLAN.md).
+Kunmit will earn time in selected Android apps from qualifying GitHub commits. The product rules and development phases are in [PLAN.md](PLAN.md).
 
-## What is implemented
+## Phase status
 
-- Native Kotlin project with `:app` and pure Kotlin `:core` modules.
-- Compose setup screen that explains Usage Access, overlay access, and notification permission; lets a user choose one launchable app; and starts or stops monitoring.
-- A user-visible foreground service that checks usage events while the screen is on and opens a Compose block screen for the selected app. The block screen has a **Go home** action.
-- Restart request after reboot, provided monitoring was enabled and permissions remain granted.
-- Unit tests for the blocking decision and GitHub Actions test/build workflow.
-
-This build uses **no AccessibilityService** and requests no GitHub credentials.
+- **Phase 0:** Kotlin `:app` and pure Kotlin `:core`, GitHub Actions build.
+- **Phase 1:** Blocking experiment tested successfully on the owner's OnePlus 8T 5G. Exact Android version and measured timings were not recorded.
+- **Phase 2:** Shared daily time balance, multiple selected apps, emergency unlock, Room persistence, and a debug-only fake commit button. Phone verification is pending.
+- **Later phases:** GitHub sign-in and real commit validation are not implemented yet.
 
 ## Low-storage build workflow
 
-The owner's Windows laptop is limited to 5 GB of additional storage for this project. Use VS Code to edit, push to GitHub, then download `kunmit-debug-apk` from the latest successful GitHub Actions run. Install the APK on a real Android phone. Local Android Studio and an emulator are not required. GitHub Actions builds need an available runner and count against the account's applicable usage limits.
+The owner's Windows laptop has a 5 GB additional-storage budget for this project. Edit in VS Code and use GitHub Actions for builds; Android Studio and an emulator are not required. Download the `kunmit-debug-apk` artifact from the [latest successful Android build](https://github.com/alinawazcode/kunmit/actions/workflows/android.yml), extract it, and install the APK on a real Android phone. This debug APK is for testing; public release signing and store review happen later.
 
-The [Phase 1 build and unit tests passed in CI](https://github.com/alinawazcode/kunmit/actions/runs/52341658539). The test device is a **OnePlus 8T 5G**; its Android version still needs to be recorded.
+## Phase 2 phone test
 
-The debug APK is for testing, not public distribution. A signed release and store review are Phase 6.
+1. Install the new debug APK over Phase 1. Open Kunmit. The previously selected app should remain selected. Confirm Usage Access, Display over other apps, and Notifications (Android 13+) are still granted.
+2. Select a second app. Tap **Start monitoring**. Both selected apps should immediately show the block screen because the balance starts at zero. Other apps should open normally.
+3. In Kunmit, tap **Add test commit (+10 min)** once. The balance should show **10:00**. This button exists only in debug builds.
+4. Use the first selected app for about two minutes, then the second for about one minute. Confirm the shared balance is about seven minutes, with time deducted only while a selected app is foregrounded. Leave both apps and confirm the balance stops decreasing.
+5. Use selected apps until the balance reaches zero. Confirm the block screen appears. Tap **Use 5-minute emergency unlock**; confirm the app opens and five minutes are available. After spending that time, confirm there is no second emergency unlock that day.
+6. Force-close and reopen Kunmit; reboot the phone. Confirm the selected apps, earned amount, used amount, and emergency state persist.
+7. At the phone's local midnight, confirm the allowance resets to zero. A test commit on the next day should earn a new ten minutes.
+8. Tap the test commit button ten times on a single day. Earned time must stop at **90 minutes**.
 
-## Real-phone Phase 1 test
+Record phone model, Android version, approximate timings, failures, and battery behavior. Phase 2 is complete only after CI passes and this phone test passes.
 
-1. Install the debug APK. Open Kunmit and grant Usage Access, Display over other apps, and Notifications (Android 13+).
-2. Select a launchable social app and tap **Start monitoring**. Confirm the ongoing notification appears.
-3. Open the selected app. Time from tap to block screen; the target is **under two seconds**. Tap **Go home**.
-4. Open a different app. Confirm it stays usable. Reopen the selected app and confirm it is blocked again.
-5. Turn the screen off for 30 minutes, unlock, and repeat step 3.
-6. Remove Kunmit from recent apps, then repeat step 3.
-7. Reboot, unlock, wait for the monitor notification, then repeat step 3.
-8. Revoke either Usage Access or overlay access. Confirm the app does not claim blocking is active; restore the permission and retry.
-9. Tap **Stop monitoring** and confirm the selected app opens normally.
+## Implementation notes
 
-Record the Android version, timings, whether the foreground service survived each scenario, and any system battery restrictions. Phase 1 is not complete until this real-device gate is passed.
+- `:core` owns the daily ledger rules. It uses a supplied `Clock` in tests and has no Android imports.
+- Room stores selected apps, reward records, and one ledger row per local day. Existing Phase 1 app selection is moved from SharedPreferences into Room on first launch after upgrading.
+- The monitor samples the foreground app about once a second. It bills elapsed time only when the previous sample was a selected app and the screen was interactive. A delayed sample is capped at two seconds to avoid charging screen-off time.
+- All selected apps draw from one allowance. Nine 10-minute commits reach the 90-minute daily cap. The five-minute emergency unlock is available once per day and is outside that cap.
+- The debug reward is a distinct synthetic commit in Room. It does not contact GitHub. Release builds hide the test button and reject the debug reward method.
 
-## Known problems and release risks
+## Known limits
 
-- A user can revoke permissions, force-stop or uninstall the app, or change OS battery settings. This is a voluntary self-discipline tool.
-- Android may restrict background activity launches or stop foreground services on some devices. The overlay permission is used for the block Activity; behavior must be measured on the test phone.
-- A once-per-second usage query may affect battery life. Measure it during the phone test before treating the design as release-ready.
-- Google Play reviews foreground service types and special-use claims. Phase 1's mechanism is a feasibility experiment, not an assertion of store approval. See [foreground service policy](https://support.google.com/googleplay/android-developer/answer/16559646) and [Android activity launch restrictions](https://developer.android.com/guide/components/activities/secure-bal).
-- The APK builds, but blocking behavior and Play distribution have not been verified on a phone or by store review.
+- Sampling may differ from exact foreground time by roughly one polling interval when switching apps. A service interruption can miss usage; Phase 6 reliability testing must quantify and address this before public release.
+- Phone clock changes and disabled permissions can affect enforcement. Kunmit is a voluntary self-discipline tool.
+- Android vendors may restrict background launches or foreground services. Google Play reviews special-use foreground-service claims. The Phase 1 phone test established behavior on one device, not general store acceptance. See [foreground-service policy](https://support.google.com/googleplay/android-developer/answer/16559646).
+- No GitHub connection exists yet; real commit eligibility and duplicate detection arrive in Phases 3 and 4.
 
-## Phase 1 handoff
+## Phase 2 handoff
 
-**Files added:** Gradle project files, version catalog, `:app` UI/blocking code and manifest, `:core` blocking rule and tests, CI workflow, `.gitignore`, and this README. Existing `PLAN.md` is preserved.
+**Changed:** Core ledger rules and tests, Room models and repository, ViewModel, multi-app UI, monitor spending logic, block screen, version catalog, and this README. No new Android permissions were added.
 
-**Suggested commit message:** `feat: scaffold Kunmit and add Phase 1 Android blocking experiment`
+**Suggested commit message:** `feat: add Room-backed daily time balance and multi-app blocking`

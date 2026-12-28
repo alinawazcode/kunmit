@@ -14,16 +14,31 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import com.alinawazcode.kunmit.core.BlockingPolicy
+import com.alinawazcode.kunmit.core.UsageMeter
+import com.alinawazcode.kunmit.data.local.KunmitDatabase
+import com.alinawazcode.kunmit.data.local.KunmitRepository
 import com.alinawazcode.kunmit.ui.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class BlockingService : Service() {
     private val handler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var usageStats: UsageStatsManager
     private lateinit var power: PowerManager
+    private lateinit var repository: KunmitRepository
     private var lastQueryMillis = 0L
     private var foregroundPackage: String? = null
+    private var previousPackage: String? = null
+    private var previousInteractive = false
+    private var previousElapsedRealtime: Long? = null
     private var lastBlockLaunchMillis = 0L
+    private var processing = false
 
     private val poll = object : Runnable {
         override fun run() {
@@ -31,7 +46,7 @@ class BlockingService : Service() {
                 stopSelf()
                 return
             }
-            if (power.isInteractive) checkForeground()
+            if (!processing) checkForeground()
             handler.postDelayed(this, 1_000L)
         }
     }
@@ -40,11 +55,12 @@ class BlockingService : Service() {
         super.onCreate()
         usageStats = getSystemService(UsageStatsManager::class.java)
         power = getSystemService(PowerManager::class.java)
+        repository = KunmitRepository(KunmitDatabase.get(this))
         createNotificationChannel()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!BlockingSettings.isEnabled(this) || BlockingSettings.selectedPackage(this) == null) {
+        if (!BlockingSettings.isEnabled(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -65,6 +81,54 @@ class BlockingService : Service() {
             stopSelf()
             return
         }
+        val interactive = power.isInteractive
+        val nowElapsed = SystemClock.elapsedRealtime()
+        if (!interactive) {
+            foregroundPackage = null
+            lastQueryMillis = 0L
+        }
+        val currentPackage = if (interactive) latestForegroundPackage() else null
+        val oldPackage = previousPackage
+        val oldInteractive = previousInteractive
+        val oldElapsed = previousElapsedRealtime
+        previousPackage = currentPackage
+        previousInteractive = interactive
+        previousElapsedRealtime = nowElapsed
+        processing = true
+
+        scope.launch {
+            try {
+                val selected = repository.blockedPackages()
+                if (selected.isEmpty()) {
+                    BlockingSettings.setEnabled(this@BlockingService, false)
+                    stopSelf()
+                    return@launch
+                }
+                val billable = UsageMeter.billableMillis(
+                    oldElapsed, nowElapsed, oldPackage != null && oldPackage in selected, oldInteractive,
+                )
+                val ledger = if (billable > 0) repository.spendMillis(billable) else repository.today()
+                val now = System.currentTimeMillis()
+                if (BlockingPolicy.shouldBlock(
+                        selected,
+                        currentPackage,
+                        ledger.remainingSeconds,
+                        BlockingSettings.isEnabled(this@BlockingService),
+                        true,
+                    ) && now - lastBlockLaunchMillis > 2_000L
+                ) {
+                    lastBlockLaunchMillis = now
+                    val block = Intent(this@BlockingService, BlockActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    startActivity(block)
+                }
+            } finally {
+                processing = false
+            }
+        }
+    }
+
+    private fun latestForegroundPackage(): String? {
         val now = System.currentTimeMillis()
         val from = if (lastQueryMillis == 0L) now - 60_000L else lastQueryMillis - 500L
         val events = usageStats.queryEvents(from, now)
@@ -78,24 +142,11 @@ class BlockingService : Service() {
             }
         }
         lastQueryMillis = now
-
-        if (BlockingPolicy.shouldBlock(
-                BlockingSettings.selectedPackage(this),
-                foregroundPackage,
-                BlockingSettings.isEnabled(this),
-                true,
-            ) && now - lastBlockLaunchMillis > 2_000L
-        ) {
-            lastBlockLaunchMillis = now
-            val block = Intent(this, BlockActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            startActivity(block)
-        }
+        return foregroundPackage
     }
 
     private fun createNotificationChannel() {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "App blocking", NotificationManager.IMPORTANCE_LOW)
         )
     }
@@ -108,7 +159,7 @@ class BlockingService : Service() {
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Kunmit is monitoring")
-            .setContentText("Tap to change your blocked app")
+            .setContentText("Tap to view your time balance")
             .setContentIntent(open)
             .setOngoing(true)
             .build()
@@ -116,6 +167,7 @@ class BlockingService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(poll)
+        scope.cancel()
         super.onDestroy()
     }
 

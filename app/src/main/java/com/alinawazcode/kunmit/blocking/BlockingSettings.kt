@@ -18,6 +18,11 @@ object BlockingSettings {
             .edit().putString(TARGET, packageName).apply()
     }
 
+    fun clearSelectedPackage(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(TARGET).apply()
+    }
+
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ENABLED, false)
 

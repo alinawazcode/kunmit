@@ -6,13 +6,14 @@ import org.junit.Test
 
 class BlockingPolicyTest {
     @Test fun selectedForegroundAppIsBlocked() {
-        assertTrue(BlockingPolicy.shouldBlock("social.app", "social.app", true, true))
+        assertTrue(BlockingPolicy.shouldBlock(setOf("social.app", "other.social"), "social.app", 0, true, true))
     }
 
-    @Test fun otherAppsAndMissingPermissionsAreNotBlocked() {
-        assertFalse(BlockingPolicy.shouldBlock("social.app", "launcher", true, true))
-        assertFalse(BlockingPolicy.shouldBlock("social.app", "social.app", true, false))
-        assertFalse(BlockingPolicy.shouldBlock("social.app", "social.app", false, true))
-        assertFalse(BlockingPolicy.shouldBlock(null, "social.app", true, true))
+    @Test fun earnedTimeAndOtherAppsStayAvailable() {
+        assertFalse(BlockingPolicy.shouldBlock(setOf("social.app"), "social.app", 600, true, true))
+        assertFalse(BlockingPolicy.shouldBlock(setOf("social.app"), "launcher", 0, true, true))
+        assertFalse(BlockingPolicy.shouldBlock(setOf("social.app"), "social.app", 0, true, false))
+        assertFalse(BlockingPolicy.shouldBlock(setOf("social.app"), "social.app", 0, false, true))
+        assertFalse(BlockingPolicy.shouldBlock(emptySet(), "social.app", 0, true, true))
     }
 }

@@ -25,17 +25,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import com.alinawazcode.kunmit.BuildConfig
 import com.alinawazcode.kunmit.blocking.BlockingService
 import com.alinawazcode.kunmit.blocking.BlockingSettings
+import com.alinawazcode.kunmit.core.DayLedger
+import com.alinawazcode.kunmit.data.local.BlockedAppEntity
 
 class MainActivity : ComponentActivity() {
+    private val viewModel by lazy { ViewModelProvider(this)[KunmitViewModel::class.java] }
     private var installedApps by mutableStateOf<List<LaunchableApp>>(emptyList())
-    private var selectedPackage by mutableStateOf<String?>(null)
     private var usageGranted by mutableStateOf(false)
     private var overlayGranted by mutableStateOf(false)
     private var notificationGranted by mutableStateOf(false)
@@ -44,11 +49,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            val blocked by viewModel.blockedApps.collectAsState()
+            val ledger by viewModel.ledger.collectAsState()
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SetupScreen(
                         installedApps = installedApps,
-                        selectedPackage = selectedPackage,
+                        blockedApps = blocked,
+                        ledger = ledger,
                         usageGranted = usageGranted,
                         overlayGranted = overlayGranted,
                         notificationGranted = notificationGranted,
@@ -65,8 +73,9 @@ class MainActivity : ComponentActivity() {
                             )
                         },
                         requestNotifications = ::requestNotifications,
-                        selectApp = ::selectApp,
+                        toggleApp = ::toggleApp,
                         toggleMonitoring = ::toggleMonitoring,
+                        addDebugCommit = viewModel::addDebugCommit,
                     )
                 }
             }
@@ -75,16 +84,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        selectedPackage = BlockingSettings.selectedPackage(this)
+        viewModel.refreshDay()
         monitoringEnabled = BlockingSettings.isEnabled(this)
         usageGranted = BlockingSettings.hasUsageAccess(this)
         overlayGranted = BlockingSettings.hasOverlayAccess(this)
         notificationGranted = Build.VERSION.SDK_INT < 33 ||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (monitoringEnabled && (!usageGranted || !overlayGranted)) {
-            BlockingSettings.setEnabled(this, false)
-            stopService(Intent(this, BlockingService::class.java))
-            monitoringEnabled = false
+            stopMonitoring()
         }
         installedApps = loadLaunchableApps()
     }
@@ -122,22 +129,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun selectApp(app: LaunchableApp) {
-        BlockingSettings.setSelectedPackage(this, app.packageName)
-        selectedPackage = app.packageName
+    private fun toggleApp(app: LaunchableApp, selected: Boolean) {
+        if (selected && viewModel.blockedApps.value.size == 1 && monitoringEnabled) stopMonitoring()
+        viewModel.toggleApp(app.packageName, app.label, selected)
     }
 
     private fun toggleMonitoring() {
         if (monitoringEnabled) {
-            BlockingSettings.setEnabled(this, false)
-            stopService(Intent(this, BlockingService::class.java))
-            monitoringEnabled = false
+            stopMonitoring()
             return
         }
-        if (selectedPackage == null || !usageGranted || !overlayGranted || !notificationGranted) return
+        if (viewModel.blockedApps.value.isEmpty() || !usageGranted || !overlayGranted || !notificationGranted) return
         BlockingSettings.setEnabled(this, true)
         startForegroundService(Intent(this, BlockingService::class.java))
         monitoringEnabled = true
+    }
+
+    private fun stopMonitoring() {
+        BlockingSettings.setEnabled(this, false)
+        stopService(Intent(this, BlockingService::class.java))
+        monitoringEnabled = false
     }
 }
 
@@ -146,7 +157,8 @@ private data class LaunchableApp(val label: String, val packageName: String)
 @Composable
 private fun SetupScreen(
     installedApps: List<LaunchableApp>,
-    selectedPackage: String?,
+    blockedApps: List<BlockedAppEntity>,
+    ledger: DayLedger,
     usageGranted: Boolean,
     overlayGranted: Boolean,
     notificationGranted: Boolean,
@@ -154,42 +166,52 @@ private fun SetupScreen(
     openUsageSettings: () -> Unit,
     openOverlaySettings: () -> Unit,
     requestNotifications: () -> Unit,
-    selectApp: (LaunchableApp) -> Unit,
+    toggleApp: (LaunchableApp, Boolean) -> Unit,
     toggleMonitoring: () -> Unit,
+    addDebugCommit: () -> Unit,
 ) {
+    val selected = blockedApps.map { it.packageName }.toSet()
     Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
         Text("Kunmit", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
-        Text("Phase 1: test blocking one app on your phone.")
-        Spacer(Modifier.height(16.dp))
-        Text("Usage Access lets Kunmit detect which app is open. Overlay access lets it show the block screen. A visible monitoring notification keeps the service running. You can stop monitoring here at any time.")
+        Text("Today: ${formatSeconds(ledger.remainingSeconds)} remaining")
+        Text("Earned ${ledger.earnedSeconds / 60} min · Used ${ledger.usedSeconds / 60} min")
+        if (ledger.emergencyUsed) {
+            Text("Emergency time left: ${formatSeconds(ledger.emergencyRemainingSeconds)}")
+        }
+        if (BuildConfig.DEBUG) {
+            Button(onClick = addDebugCommit) { Text("Add test commit (+10 min)") }
+        }
+        Text("GitHub sign-in is added in Phase 3. Test commits work only in debug builds.")
         Spacer(Modifier.height(12.dp))
+        Text("Usage Access detects the open app. Overlay access permits the block screen. The monitoring notification keeps Kunmit visible. You can stop monitoring here.")
+        Spacer(Modifier.height(8.dp))
         PermissionRow("Usage Access", usageGranted, openUsageSettings)
         PermissionRow("Display over other apps", overlayGranted, openOverlaySettings)
         if (Build.VERSION.SDK_INT >= 33) {
             PermissionRow("Notifications", notificationGranted, requestNotifications)
         }
-        Spacer(Modifier.height(12.dp))
         Button(
             onClick = toggleMonitoring,
             enabled = monitoringEnabled ||
-                (selectedPackage != null && usageGranted && overlayGranted && notificationGranted),
+                (selected.isNotEmpty() && usageGranted && overlayGranted && notificationGranted),
         ) {
             Text(if (monitoringEnabled) "Stop monitoring" else "Start monitoring")
         }
         Spacer(Modifier.height(8.dp))
-        Text("Choose one app", style = MaterialTheme.typography.titleMedium)
-        Text("Selected: ${selectedPackage ?: "None"}")
+        Text("Choose apps to limit", style = MaterialTheme.typography.titleMedium)
+        Text("${selected.size} selected · all use the same time balance")
         LazyColumn(modifier = Modifier.weight(1f)) {
             items(installedApps, key = { it.packageName }) { app ->
+                val isSelected = app.packageName in selected
                 Row(
                     modifier = Modifier.fillMaxWidth()
-                        .clickable { selectApp(app) }
+                        .clickable { toggleApp(app, isSelected) }
                         .padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(app.label)
-                    if (selectedPackage == app.packageName) Text("Selected")
+                    if (isSelected) Text("Selected")
                 }
             }
         }
@@ -203,3 +225,5 @@ private fun PermissionRow(label: String, granted: Boolean, onClick: () -> Unit) 
         if (!granted) Button(onClick = onClick) { Text("Enable") }
     }
 }
+
+internal fun formatSeconds(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)
