@@ -92,6 +92,8 @@ class MainActivity : ComponentActivity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (monitoringEnabled && (!usageGranted || !overlayGranted)) {
             stopMonitoring()
+        } else if (monitoringEnabled) {
+            startForegroundService(Intent(this, BlockingService::class.java))
         }
         installedApps = loadLaunchableApps()
     }

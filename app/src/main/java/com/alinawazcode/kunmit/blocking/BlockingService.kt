@@ -16,6 +16,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import com.alinawazcode.kunmit.core.BlockingPolicy
+import com.alinawazcode.kunmit.core.UsageEventWindows
 import com.alinawazcode.kunmit.core.UsageMeter
 import com.alinawazcode.kunmit.data.local.KunmitDatabase
 import com.alinawazcode.kunmit.data.local.KunmitRepository
@@ -32,12 +33,13 @@ class BlockingService : Service() {
     private lateinit var usageStats: UsageStatsManager
     private lateinit var power: PowerManager
     private lateinit var repository: KunmitRepository
-    private var lastQueryMillis = 0L
+    private var lastQueryMillis: Long? = null
+    private var lastQueryElapsedMillis: Long? = null
     private var foregroundPackage: String? = null
     private var previousPackage: String? = null
     private var previousInteractive = false
     private var previousElapsedRealtime: Long? = null
-    private var lastBlockLaunchMillis = 0L
+    private var lastBlockLaunchElapsedMillis: Long? = null
     private var processing = false
 
     private val poll = object : Runnable {
@@ -85,9 +87,10 @@ class BlockingService : Service() {
         val nowElapsed = SystemClock.elapsedRealtime()
         if (!interactive) {
             foregroundPackage = null
-            lastQueryMillis = 0L
+            lastQueryMillis = null
+            lastQueryElapsedMillis = null
         }
-        val currentPackage = if (interactive) latestForegroundPackage() else null
+        val currentPackage = if (interactive) latestForegroundPackage(nowElapsed) else null
         val oldPackage = previousPackage
         val oldInteractive = previousInteractive
         val oldElapsed = previousElapsedRealtime
@@ -108,16 +111,16 @@ class BlockingService : Service() {
                     oldElapsed, nowElapsed, oldPackage != null && oldPackage in selected, oldInteractive,
                 )
                 val ledger = if (billable > 0) repository.spendMillis(billable) else repository.today()
-                val now = System.currentTimeMillis()
+                val lastLaunch = lastBlockLaunchElapsedMillis
                 if (BlockingPolicy.shouldBlock(
                         selected,
                         currentPackage,
                         ledger.remainingSeconds,
                         BlockingSettings.isEnabled(this@BlockingService),
                         true,
-                    ) && now - lastBlockLaunchMillis > 2_000L
+                    ) && (lastLaunch == null || nowElapsed - lastLaunch > 2_000L)
                 ) {
-                    lastBlockLaunchMillis = now
+                    lastBlockLaunchElapsedMillis = nowElapsed
                     val block = Intent(this@BlockingService, BlockActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                     startActivity(block)
@@ -128,10 +131,15 @@ class BlockingService : Service() {
         }
     }
 
-    private fun latestForegroundPackage(): String? {
+    private fun latestForegroundPackage(nowElapsed: Long): String? {
         val now = System.currentTimeMillis()
-        val from = if (lastQueryMillis == 0L) now - 60_000L else lastQueryMillis - 500L
-        val events = usageStats.queryEvents(from, now)
+        val window = UsageEventWindows.next(lastQueryMillis, lastQueryElapsedMillis, now, nowElapsed)
+        if (window.clockChanged) foregroundPackage = null
+        val events = usageStats.queryEvents(window.fromMillis, window.toMillis)
+        if (events == null) {
+            foregroundPackage = null
+            return null
+        }
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
@@ -142,6 +150,7 @@ class BlockingService : Service() {
             }
         }
         lastQueryMillis = now
+        lastQueryElapsedMillis = nowElapsed
         return foregroundPackage
     }
 
