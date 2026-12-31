@@ -67,6 +67,7 @@ class KunmitViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         refreshGitHubState()
+        viewModelScope.launch { ReminderScheduler.scheduleAll(application) }
         viewModelScope.launch {
             val legacy = BlockingSettings.selectedPackage(application)
             if (!legacy.isNullOrBlank()) {
@@ -85,7 +86,6 @@ class KunmitViewModel(application: Application) : AndroidViewModel(application) 
     fun refreshDay() {
         activeDay.value = LocalDate.now()
         refreshGitHubState()
-        viewModelScope.launch { ReminderScheduler.scheduleAll(getApplication()) }
     }
 
     fun setReminder(day: Boolean, enabled: Boolean, hour: Int, minute: Int) {

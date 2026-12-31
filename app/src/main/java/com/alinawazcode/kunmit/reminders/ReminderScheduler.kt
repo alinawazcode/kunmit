@@ -92,9 +92,8 @@ class ReminderReceiver : BroadcastReceiver() {
                         ReminderScheduler.notifyIfNeeded(context, kind, dao.latestRepository())
                     }
                 }
-                ReminderScheduler.scheduleAll(context)
             } finally {
-                pending.finish()
+                try { ReminderScheduler.scheduleAll(context) } finally { pending.finish() }
             }
         }
     }

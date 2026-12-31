@@ -8,6 +8,7 @@ val githubClientId = providers.gradleProperty("kunmitGithubClientId")
     .orElse(providers.environmentVariable("KUNMIT_GITHUB_CLIENT_ID")).orElse("").get()
 val githubAppSlug = providers.gradleProperty("kunmitGithubAppSlug")
     .orElse(providers.environmentVariable("KUNMIT_GITHUB_APP_SLUG")).orElse("").get()
+val signingStore = providers.environmentVariable("KUNMIT_SIGNING_STORE_FILE").orElse("").get()
 require(githubClientId.matches(Regex("[A-Za-z0-9]*"))) { "Invalid GitHub client ID" }
 require(githubAppSlug.matches(Regex("[A-Za-z0-9-]*"))) { "Invalid GitHub App slug" }
 
@@ -29,9 +30,22 @@ android {
         buildConfigField("String", "GITHUB_APP_SLUG", "\"$githubAppSlug\"")
     }
 
+    if (signingStore.isNotBlank()) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(signingStore)
+                storePassword = providers.environmentVariable("KUNMIT_SIGNING_STORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("KUNMIT_SIGNING_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("KUNMIT_SIGNING_KEY_PASSWORD").get()
+                storeType = "pkcs12"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
