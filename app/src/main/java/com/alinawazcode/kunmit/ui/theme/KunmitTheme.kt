@@ -11,12 +11,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object Daymark {
-    val background = Color(0xFFFBF7F3)
-    val ink = Color(0xFF4B2E46)
-    val muted = Color(0xFF806875)
-    val coral = Color(0xFFD65D42)
-    val blush = Color(0xFFF3E2DE)
-    val line = Color(0xFFDEC9CE)
+    val background = Color(0xFFFFF0E7)
+    val ink = Color(0xFF4E1935)
+    val muted = Color(0xFF795765)
+    val coral = Color(0xFFCB6248)
+    val blush = Color(0xFFF8DDD5)
+    val line = Color(0xFFEAC7C4)
     val logoInk = Color(0xFF18231F)
     val logoBlue = Color(0xFF2867C8)
 }

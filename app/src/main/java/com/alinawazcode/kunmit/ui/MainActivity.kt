@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -116,6 +119,8 @@ class MainActivity : ComponentActivity() {
                                 toggleApp = ::toggleApp,
                                 toggleMonitoring = ::toggleMonitoring,
                                 onPermissions = { page = 3 },
+                                githubLogin = githubState.login,
+                                onAccount = { page = 3 },
                             )
                             else -> AccountScreen(
                                 usageGranted = usageGranted,
@@ -211,7 +216,9 @@ private data class LaunchableApp(val label: String, val packageName: String)
 private fun DaymarkNavigation(selected: Int, onSelect: (Int) -> Unit) {
     val names = listOf("Today", "Work", "Limits", "Me")
     Row(
-        Modifier.fillMaxWidth().background(Daymark.background).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(Daymark.background)
+            .border(width = 0.5.dp, color = Daymark.line)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         names.forEachIndexed { index, name ->
@@ -219,10 +226,55 @@ private fun DaymarkNavigation(selected: Int, onSelect: (Int) -> Unit) {
                 Modifier.weight(1f).clickable { onSelect(index) }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(6.dp).background(if (index == selected) Daymark.coral else Daymark.line, RoundedCornerShape(50)))
-                Spacer(Modifier.height(5.dp))
+                NavigationGlyph(index, index == selected)
+                Spacer(Modifier.height(3.dp))
                 Text(name, color = if (index == selected) Daymark.coral else Daymark.muted, fontSize = 12.sp,
                     fontWeight = if (index == selected) FontWeight.Bold else FontWeight.Normal)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavigationGlyph(index: Int, selected: Boolean) {
+    val color = if (selected) Daymark.coral else Daymark.ink
+    Canvas(Modifier.size(20.dp)) {
+        val stroke = 1.8.dp.toPx()
+        when (index) {
+            0 -> {
+                val roof = Path().apply {
+                    moveTo(size.width * .12f, size.height * .45f)
+                    lineTo(size.width * .5f, size.height * .13f)
+                    lineTo(size.width * .88f, size.height * .45f)
+                }
+                drawPath(roof, color, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawRect(color, Offset(size.width * .22f, size.height * .44f),
+                    Size(size.width * .56f, size.height * .44f), style = Stroke(stroke))
+            }
+            1 -> {
+                drawRoundRect(color, Offset(size.width * .13f, size.height * .2f),
+                    Size(size.width * .74f, size.height * .6f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()), style = Stroke(stroke))
+                drawLine(color, Offset(size.width * .27f, size.height * .43f),
+                    Offset(size.width * .73f, size.height * .43f), stroke)
+                drawLine(color, Offset(size.width * .27f, size.height * .6f),
+                    Offset(size.width * .58f, size.height * .6f), stroke)
+            }
+            2 -> {
+                for ((y, knob) in listOf(.25f to .32f, .5f to .69f, .75f to .43f)) {
+                    drawLine(color, Offset(size.width * .13f, size.height * y),
+                        Offset(size.width * .87f, size.height * y), stroke)
+                    drawCircle(Daymark.background, 3.5.dp.toPx(), Offset(size.width * knob, size.height * y))
+                    drawCircle(color, 3.5.dp.toPx(), Offset(size.width * knob, size.height * y),
+                        style = Stroke(stroke))
+                }
+            }
+            else -> {
+                drawCircle(color, size.width * .16f, Offset(size.width * .5f, size.height * .3f),
+                    style = Stroke(stroke))
+                drawArc(color, 190f, 160f, false,
+                    Offset(size.width * .17f, size.height * .44f),
+                    Size(size.width * .66f, size.height * .5f), style = Stroke(stroke))
             }
         }
     }
@@ -423,11 +475,32 @@ private fun LimitsScreen(
     usageGranted: Boolean, overlayGranted: Boolean, notificationGranted: Boolean,
     monitoringEnabled: Boolean, toggleApp: (String, String, Boolean) -> Unit,
     toggleMonitoring: () -> Unit, onPermissions: () -> Unit,
+    githubLogin: String?, onAccount: () -> Unit,
 ) {
     val selected = blockedApps.map { it.packageName }.toSet()
+    var search by rememberSaveable { mutableStateOf("") }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val socialPackages = setOf("com.instagram.android", "com.zhiliaoapp.musically",
+        "com.facebook.katana", "com.facebook.lite", "com.instagram.barcelona", "com.twitter.android")
+    val ordered = installedApps.sortedWith(compareBy<LaunchableApp> {
+        when {
+            it.packageName in selected -> 0
+            it.packageName in socialPackages -> 1
+            else -> 2
+        }
+    }.thenBy { it.label.lowercase() })
+    val featured = ordered.filter { it.packageName in selected || it.packageName in socialPackages }
+        .ifEmpty { ordered.take(5) }
+    val displayed = when {
+        search.isNotBlank() -> ordered.filter {
+            it.label.contains(search, ignoreCase = true) || it.packageName.contains(search, ignoreCase = true)
+        }
+        showAll -> ordered
+        else -> featured
+    }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         item {
-            Spacer(Modifier.height(18.dp)); Heading(); Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(18.dp)); Heading(); Spacer(Modifier.height(22.dp))
             Text("A day that fits.", style = MaterialTheme.typography.headlineLarge)
             Text("Choose what needs a little space.", color = Daymark.muted)
             Spacer(Modifier.height(24.dp))
@@ -441,10 +514,14 @@ private fun LimitsScreen(
             if (!usageGranted || !overlayGranted || !notificationGranted) {
                 Text("Permissions need attention", Modifier.clickable(onClick = onPermissions).padding(vertical = 10.dp), color = Daymark.coral)
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
             SectionLabel("APPS TO LIMIT  ·  ${selected.size} SELECTED")
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = search, onValueChange = { search = it },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text("Find an app") }, shape = RoundedCornerShape(16.dp))
         }
-        items(installedApps, key = { it.packageName }) { app ->
+        items(displayed, key = { it.packageName }) { app ->
             val checked = app.packageName in selected
             DaymarkCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().height(55.dp).padding(horizontal = 15.dp),
@@ -455,10 +532,28 @@ private fun LimitsScreen(
             }
         }
         item {
-            Spacer(Modifier.height(12.dp))
+            if (search.isBlank() && !showAll && featured.size < installedApps.size) {
+                Text("Show all apps  →", Modifier.clickable { showAll = true }.padding(vertical = 9.dp),
+                    color = Daymark.coral, fontWeight = FontWeight.SemiBold)
+            }
+            if (search.isBlank() && showAll) {
+                Text("Show fewer apps  ↑", Modifier.clickable { showAll = false }.padding(vertical = 9.dp),
+                    color = Daymark.coral, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(8.dp))
             SectionLabel("REMINDERS")
             Spacer(Modifier.height(8.dp))
-            Text("Daytime and evening reminders arrive in Phase 5.", color = Daymark.muted)
+            DaymarkCard(Modifier.fillMaxWidth()) {
+                Text("Daytime and evening reminders are coming in Phase 5.",
+                    Modifier.padding(17.dp), color = Daymark.muted)
+            }
+            Spacer(Modifier.height(14.dp))
+            SectionLabel("GITHUB ACCOUNT")
+            Spacer(Modifier.height(8.dp))
+            DaymarkCard(Modifier.fillMaxWidth().clickable(onClick = onAccount)) {
+                Text(githubLogin?.let { "Connected as $it  →" } ?: "Connect your account  →",
+                    Modifier.padding(17.dp), color = Daymark.ink, fontWeight = FontWeight.SemiBold)
+            }
             Spacer(Modifier.height(24.dp))
         }
     }

@@ -8,12 +8,16 @@ Compare the installed APK on the OnePlus 8T 5G against the prototype at the phon
 
 | Screen | Prototype elements to compare | Status |
 |---|---|---|
-| Today | Warm chalk background; plum serif title and large balance; coral time arc; earned and used totals; work action | Implemented; phone screenshot pending |
-| Work | Clear GitHub account state; today’s repositories and branches; commit rows and reward status | Placeholder; GitHub phases pending |
-| Block | Quiet zero-time message; arc; emergency action; Go home; Commit Gate mark | Implemented; phone screenshot pending |
-| Limits | App selection, monitoring state, reminder area, account access | App selection implemented; reminders and GitHub pending |
-| Account | Permission states and GitHub connection controls | Permission states implemented; GitHub pending |
-| App icon | Commit Gate K readable at launcher size on light and dark wallpaper | Implemented; phone screenshot pending |
+| Today | Warm chalk background; plum serif title and large balance; coral time arc; earned and used totals; work action | Initial phone screenshot reviewed; revised palette and navigation await another phone check |
+| Work | Clear GitHub account state; today’s repositories and branches; commit rows and reward status | Initial placeholder screenshot reviewed; connected state awaits a configured GitHub App and phone check |
+| Block | Quiet zero-time message; arc; emergency action; Go home; Commit Gate mark | Initial phone screenshot reviewed; new sync action awaits another phone check |
+| Limits | App selection, monitoring state, reminder area, account access | Initial phone screenshot reviewed; social-app priority, search, and cards await another phone check |
+| Account | Permission states and GitHub connection controls | Initial permission screenshot reviewed; connected state awaits another phone check |
+| App icon | Commit Gate K readable at launcher size on light and dark wallpaper | Launcher screenshot still needed |
+
+## First phone comparison (1 January 2027)
+
+The owner supplied nine OnePlus 8T screenshots from the first Daymark APK. They show Today, Work, Limits, Account, Block, and the monitoring notification. The supplied images did not show the launcher icon. Compared with the approved prototype, Today and Block preserve the large time display, arc, and primary actions; the actual screens are flatter and cooler, and navigation used dots instead of icons. Work and Account still showed their Phase 2 GitHub placeholders. Limits started with unrelated apps in alphabetical order, placing social apps and the reminder/account areas far down the list. The current revision warms the palette, adds navigation icons, surfaces social apps first with search and an expandable list, and wires the GitHub states. These revisions require a new installed APK comparison; code review is not a phone screenshot verification.
 
 ## Comparison criteria
 

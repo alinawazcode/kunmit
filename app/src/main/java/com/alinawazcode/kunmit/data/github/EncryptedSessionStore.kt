@@ -17,7 +17,9 @@ data class GitHubSession(
     val refreshToken: String,
     val accessExpiresAt: Long,
     val refreshExpiresAt: Long,
-)
+) {
+    override fun toString(): String = "GitHubSession(login=$login, tokens=[redacted])"
+}
 
 class EncryptedSessionStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences("github_session", Context.MODE_PRIVATE)

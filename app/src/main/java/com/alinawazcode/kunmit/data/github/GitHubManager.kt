@@ -41,19 +41,23 @@ class GitHubManager(
 
     suspend fun pollSignIn(code: DeviceAuthorization): DevicePollResult = api.pollDeviceFlow(code)
 
-    suspend fun completeSignIn(response: TokenResponse): String = withContext(Dispatchers.IO) {
-        val login = api.userLogin(response.accessToken)
-        tokens.save(GitHubSession(login, response.accessToken, response.refreshToken,
-            response.accessExpiresAtMillis, response.refreshExpiresAtMillis))
-        GitHubSyncWorker.schedule(appContext)
-        login
+    suspend fun completeSignIn(response: TokenResponse): String = syncMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val login = api.userLogin(response.accessToken)
+            tokens.save(GitHubSession(login, response.accessToken, response.refreshToken,
+                response.accessExpiresAtMillis, response.refreshExpiresAtMillis))
+            GitHubSyncWorker.schedule(appContext)
+            login
+        }
     }
 
-    suspend fun signOut() = withContext(Dispatchers.IO) {
-        tokens.clear()
-        GitHubSyncWorker.cancel(appContext)
-        local.clearDiscovered()
-        settings.edit().remove("last_sync").apply()
+    suspend fun signOut() = syncMutex.withLock {
+        withContext(Dispatchers.IO) {
+            tokens.clear()
+            GitHubSyncWorker.cancel(appContext)
+            local.clearDiscovered()
+            settings.edit().remove("last_sync").apply()
+        }
     }
 
     suspend fun sync(): SyncReport = syncMutex.withLock {
