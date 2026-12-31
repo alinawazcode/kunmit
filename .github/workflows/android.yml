@@ -27,6 +27,9 @@ jobs:
           "$sdkmanager" 'platforms;android-37.0' 'build-tools;36.0.0' 'platform-tools'
       - name: Test and build debug APK
         run: gradle :core:test :app:testDebugUnitTest :app:assembleDebug --no-daemon
+        env:
+          KUNMIT_GITHUB_CLIENT_ID: ${{ vars.KUNMIT_GITHUB_CLIENT_ID }}
+          KUNMIT_GITHUB_APP_SLUG: ${{ vars.KUNMIT_GITHUB_APP_SLUG }}
       - uses: actions/upload-artifact@v4
         with:
           name: kunmit-debug-apk
