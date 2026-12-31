@@ -9,6 +9,8 @@ Kunmit will earn time in selected Android apps from qualifying GitHub commits. T
 - **Phase 2:** Complete. Shared daily time balance, multiple selected apps, emergency unlock, Room persistence, and a debug-only fake commit button. CI passed, and the owner reported that the updated app, including the date-change blocking fix, works on the OnePlus 8T 5G. Exact Android version and measured timings were not recorded.
 - **Later phases:** GitHub sign-in and real commit validation are not implemented yet.
 
+The owner approved the [Daymark interface and Commit Gate logo](docs/design/README.md). The visual rollout is in progress; phone screenshots will be compared with the approved prototype before it is marked complete.
+
 ## Low-storage build workflow
 
 The owner's Windows laptop has a 5 GB additional-storage budget for this project. Edit in VS Code and use GitHub Actions for builds; Android Studio and an emulator are not required. Download the `kunmit-debug-apk` artifact from the [latest successful Android build](https://github.com/alinawazcode/kunmit/actions/workflows/android.yml), extract it, and install the APK on a real Android phone. This debug APK is for testing; public release signing and store review happen later.
