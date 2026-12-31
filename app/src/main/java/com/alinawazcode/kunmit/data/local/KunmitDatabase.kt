@@ -12,6 +12,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "blocked_app")
@@ -37,6 +39,18 @@ data class DayLedgerEntity(
     val emergencyUsed: Boolean,
     val emergencyRemainingSeconds: Int,
     val pendingMillis: Int,
+)
+
+@Entity(tableName = "discovered_commit")
+data class DiscoveredCommitEntity(
+    @PrimaryKey val sha: String,
+    val repository: String,
+    val branch: String,
+    val message: String,
+    val authorLogin: String?,
+    val committerTimeMillis: Long?,
+    val rewardStatus: String,
+    val observedAt: Long,
 )
 
 @Dao
@@ -67,11 +81,29 @@ interface KunmitDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertReward(commit: RewardedCommitEntity): Long
+
+    @Query("SELECT EXISTS(SELECT 1 FROM rewarded_commit WHERE sha = :sha)")
+    suspend fun hasRewardSha(sha: String): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM rewarded_commit WHERE day = :day AND fingerprint = :fingerprint)")
+    suspend fun hasRewardFingerprint(day: String, fingerprint: String): Boolean
+
+    @Query("SELECT * FROM discovered_commit ORDER BY observedAt DESC")
+    fun observeDiscoveredCommits(): Flow<List<DiscoveredCommitEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveDiscoveredCommit(commit: DiscoveredCommitEntity)
+
+    @Query("DELETE FROM discovered_commit WHERE observedAt < :beforeMillis")
+    suspend fun deleteOldDiscoveredCommits(beforeMillis: Long)
+
+    @Query("DELETE FROM discovered_commit")
+    suspend fun clearDiscoveredCommits()
 }
 
 @Database(
-    entities = [BlockedAppEntity::class, RewardedCommitEntity::class, DayLedgerEntity::class],
-    version = 1,
+    entities = [BlockedAppEntity::class, RewardedCommitEntity::class, DayLedgerEntity::class, DiscoveredCommitEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class KunmitDatabase : RoomDatabase() {
@@ -79,13 +111,22 @@ abstract class KunmitDatabase : RoomDatabase() {
 
     companion object {
         @Volatile private var instance: KunmitDatabase? = null
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE IF NOT EXISTS `discovered_commit` (
+                    `sha` TEXT NOT NULL, `repository` TEXT NOT NULL, `branch` TEXT NOT NULL,
+                    `message` TEXT NOT NULL, `authorLogin` TEXT, `committerTimeMillis` INTEGER,
+                    `rewardStatus` TEXT NOT NULL, `observedAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`sha`))""".trimIndent())
+            }
+        }
 
         fun get(context: Context): KunmitDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext,
                 KunmitDatabase::class.java,
                 "kunmit.db",
-            ).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
         }
     }
 }

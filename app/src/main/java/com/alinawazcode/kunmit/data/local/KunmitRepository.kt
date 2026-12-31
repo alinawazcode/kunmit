@@ -2,6 +2,9 @@ package com.alinawazcode.kunmit.data.local
 
 import androidx.room.withTransaction
 import com.alinawazcode.kunmit.core.DayLedger
+import com.alinawazcode.kunmit.core.CommitAssessment
+import com.alinawazcode.kunmit.core.CommitEligibility
+import com.alinawazcode.kunmit.core.CommitFacts
 import com.alinawazcode.kunmit.core.LedgerRules
 import java.time.Clock
 import java.time.LocalDate
@@ -16,6 +19,7 @@ class KunmitRepository(
     private val dao = database.dao()
 
     val blockedApps: Flow<List<BlockedAppEntity>> = dao.observeBlockedApps()
+    val discoveredCommits: Flow<List<DiscoveredCommitEntity>> = dao.observeDiscoveredCommits()
 
     fun observeDay(day: LocalDate): Flow<DayLedger> =
         dao.observeDay(day.toString()).map { it?.toModel() ?: DayLedger(day) }
@@ -53,6 +57,44 @@ class KunmitRepository(
             updated
         }
 
+    suspend fun assessAndAward(commit: CommitFacts, signedInLogin: String, repo: String): AwardDecision =
+        database.withTransaction {
+            val current = currentDay()
+            val initial = CommitEligibility.assess(commit, signedInLogin, clock)
+            val shaRewarded = dao.hasRewardSha(commit.sha)
+            val changeRewarded = dao.hasRewardFingerprint(current.day.toString(), initial.fingerprint)
+            val assessment = CommitEligibility.assess(
+                commit, signedInLogin, clock,
+                rewardedShas = if (shaRewarded) setOf(commit.sha) else emptySet(),
+                rewardedFingerprintsToday = if (changeRewarded) setOf(initial.fingerprint) else emptySet(),
+            )
+            var secondsAwarded = 0
+            if (assessment.eligible) {
+                val inserted = dao.insertReward(RewardedCommitEntity(
+                    sha = commit.sha, fingerprint = assessment.fingerprint, repo = repo,
+                    rewardedAt = clock.millis(), day = current.day.toString(),
+                ))
+                if (inserted != -1L) {
+                    val updated = LedgerRules.awardCommit(current)
+                    secondsAwarded = updated.earnedSeconds - current.earnedSeconds
+                    dao.updateDay(updated.toEntity())
+                }
+            }
+            AwardDecision(assessment, secondsAwarded)
+        }
+
+    suspend fun saveDiscovered(commit: DiscoveredCommitEntity) {
+        dao.saveDiscoveredCommit(commit)
+    }
+
+    suspend fun deleteOldDiscovered(beforeMillis: Long) {
+        dao.deleteOldDiscoveredCommits(beforeMillis)
+    }
+
+    suspend fun clearDiscovered() {
+        dao.clearDiscoveredCommits()
+    }
+
     suspend fun useEmergency(): DayLedger = database.withTransaction {
         val updated = LedgerRules.activateEmergency(currentDay())
         dao.updateDay(updated.toEntity())
@@ -76,6 +118,8 @@ class KunmitRepository(
         return created
     }
 }
+
+data class AwardDecision(val assessment: CommitAssessment, val secondsAwarded: Int)
 
 private fun DayLedgerEntity.toModel() = DayLedger(
     day = LocalDate.parse(day),

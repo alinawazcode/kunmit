@@ -51,12 +51,16 @@ class BlockActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val ledger by viewModel.ledger.collectAsState()
+            val github by viewModel.githubState.collectAsState()
             KunmitTheme {
                 BlockScreen(
                     ledger = ledger,
+                    checking = github.busy,
+                    syncMessage = github.message,
                     goHome = ::goHome,
                     returnToApp = ::finish,
                     useEmergency = { viewModel.useEmergency { finish() } },
+                    checkCommits = { viewModel.syncGitHub { earned -> if (earned) finish() } },
                 )
             }
         }
@@ -77,7 +81,11 @@ class BlockActivity : ComponentActivity() {
 }
 
 @Composable
-private fun BlockScreen(ledger: DayLedger, goHome: () -> Unit, returnToApp: () -> Unit, useEmergency: () -> Unit) {
+private fun BlockScreen(
+    ledger: DayLedger, checking: Boolean, syncMessage: String?,
+    goHome: () -> Unit, returnToApp: () -> Unit, useEmergency: () -> Unit,
+    checkCommits: () -> Unit,
+) {
     BackHandler { goHome() }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 27.dp, vertical = 42.dp),
@@ -105,7 +113,17 @@ private fun BlockScreen(ledger: DayLedger, goHome: () -> Unit, returnToApp: () -
         Spacer(Modifier.height(12.dp))
         if (ledger.remainingSeconds == 0) {
             Text("A qualifying commit will add 10 minutes.", color = Daymark.ink, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(22.dp))
+            Button(onClick = checkCommits, enabled = !checking,
+                modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Daymark.blush, contentColor = Daymark.ink)) {
+                Text(if (checking) "Checking GitHub…" else "I just pushed")
+            }
+            if (syncMessage != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(syncMessage, color = Daymark.muted, textAlign = TextAlign.Center, fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(14.dp))
             if (!ledger.emergencyUsed) {
                 Button(onClick = useEmergency, modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(18.dp),

@@ -4,6 +4,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val githubClientId = providers.gradleProperty("kunmitGithubClientId")
+    .orElse(providers.environmentVariable("KUNMIT_GITHUB_CLIENT_ID")).orElse("").get()
+val githubAppSlug = providers.gradleProperty("kunmitGithubAppSlug")
+    .orElse(providers.environmentVariable("KUNMIT_GITHUB_APP_SLUG")).orElse("").get()
+require(githubClientId.matches(Regex("[A-Za-z0-9]*"))) { "Invalid GitHub client ID" }
+require(githubAppSlug.matches(Regex("[A-Za-z0-9-]*"))) { "Invalid GitHub App slug" }
+
 android {
     namespace = "com.alinawazcode.kunmit"
     compileSdk {
@@ -18,6 +25,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "GITHUB_CLIENT_ID", "\"$githubClientId\"")
+        buildConfigField("String", "GITHUB_APP_SLUG", "\"$githubAppSlug\"")
     }
 
     buildTypes {
@@ -50,6 +59,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.coroutines.android)
+    implementation(libs.androidx.work.runtime)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
 }

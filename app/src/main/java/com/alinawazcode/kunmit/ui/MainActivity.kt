@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -57,10 +58,13 @@ import com.alinawazcode.kunmit.blocking.BlockingService
 import com.alinawazcode.kunmit.blocking.BlockingSettings
 import com.alinawazcode.kunmit.core.DayLedger
 import com.alinawazcode.kunmit.data.local.BlockedAppEntity
+import com.alinawazcode.kunmit.data.local.DiscoveredCommitEntity
 import com.alinawazcode.kunmit.ui.theme.CommitGateMark
 import com.alinawazcode.kunmit.ui.theme.Daymark
 import com.alinawazcode.kunmit.ui.theme.KunmitTheme
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 class MainActivity : ComponentActivity() {
@@ -76,6 +80,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val blocked by viewModel.blockedApps.collectAsState()
             val ledger by viewModel.ledger.collectAsState()
+            val githubState by viewModel.githubState.collectAsState()
+            val commits by viewModel.commits.collectAsState()
             var page by rememberSaveable { mutableStateOf(0) }
             KunmitTheme {
                 Scaffold(
@@ -88,9 +94,18 @@ class MainActivity : ComponentActivity() {
                                 ledger = ledger,
                                 selectedCount = blocked.size,
                                 monitoringEnabled = monitoringEnabled,
+                                latestCommit = commits.firstOrNull(),
                                 onWork = { page = 1 },
                             )
-                            1 -> WorkScreen()
+                            1 -> WorkScreen(
+                                state = githubState,
+                                commits = commits,
+                                configured = viewModel.githubConfigured,
+                                installationUrl = viewModel.installationUrl,
+                                startSignIn = viewModel::startGitHubSignIn,
+                                sync = { viewModel.syncGitHub() },
+                                openUrl = ::openGitHubUrl,
+                            )
                             2 -> LimitsScreen(
                                 installedApps = installedApps,
                                 blockedApps = blocked,
@@ -112,6 +127,10 @@ class MainActivity : ComponentActivity() {
                                 },
                                 requestNotifications = ::requestNotifications,
                                 addDebugCommit = viewModel::addDebugCommit,
+                                githubState = githubState,
+                                installationUrl = viewModel.installationUrl,
+                                signOutGitHub = viewModel::signOutGitHub,
+                                openUrl = ::openGitHubUrl,
                             )
                         }
                     }
@@ -154,6 +173,13 @@ class MainActivity : ComponentActivity() {
 
     private fun requestNotifications() {
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 100)
+    }
+
+    private fun openGitHubUrl(url: String) {
+        val uri = Uri.parse(url)
+        if (uri.scheme == "https" && uri.host == "github.com") {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        }
     }
 
     private fun toggleApp(packageName: String, label: String, currentlySelected: Boolean) {
@@ -222,7 +248,8 @@ private fun DaymarkCard(modifier: Modifier = Modifier, content: @Composable () -
 }
 
 @Composable
-private fun TodayScreen(ledger: DayLedger, selectedCount: Int, monitoringEnabled: Boolean, onWork: () -> Unit) {
+private fun TodayScreen(ledger: DayLedger, selectedCount: Int, monitoringEnabled: Boolean,
+    latestCommit: DiscoveredCommitEntity?, onWork: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Heading()
         Spacer(Modifier.height(32.dp))
@@ -251,10 +278,12 @@ private fun TodayScreen(ledger: DayLedger, selectedCount: Int, monitoringEnabled
         Spacer(Modifier.height(18.dp))
         DaymarkCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
-                SectionLabel("YOUR SETUP")
+                SectionLabel(if (latestCommit == null) "YOUR SETUP" else "LATEST WORK")
                 Spacer(Modifier.height(5.dp))
-                Text("$selectedCount apps share this balance", style = MaterialTheme.typography.titleMedium)
-                Text(if (monitoringEnabled) "Monitoring is on" else "Monitoring is off", color = Daymark.muted)
+                Text(latestCommit?.repository ?: "$selectedCount apps share this balance",
+                    style = MaterialTheme.typography.titleMedium)
+                Text(latestCommit?.message ?: if (monitoringEnabled) "Monitoring is on" else "Monitoring is off",
+                    color = Daymark.muted, maxLines = 2)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -263,7 +292,7 @@ private fun TodayScreen(ledger: DayLedger, selectedCount: Int, monitoringEnabled
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Daymark.coral),
             shape = RoundedCornerShape(18.dp),
-        ) { Text("See GitHub work", color = androidx.compose.ui.graphics.Color.White) }
+        ) { Text("Check commits", color = androidx.compose.ui.graphics.Color.White) }
         Spacer(Modifier.height(12.dp))
         if (ledger.emergencyUsed) Text("Emergency time left: ${formatSeconds(ledger.emergencyRemainingSeconds)}", color = Daymark.muted)
     }
@@ -292,23 +321,98 @@ private fun BalanceArc(ledger: DayLedger) {
 }
 
 @Composable
-private fun WorkScreen() {
+private fun WorkScreen(
+    state: GitHubUiState,
+    commits: List<DiscoveredCommitEntity>,
+    configured: Boolean,
+    installationUrl: String?,
+    startSignIn: () -> Unit,
+    sync: () -> Unit,
+    openUrl: (String) -> Unit,
+) {
+    val today = LocalDate.now()
+    val todaysCommits = commits.filter { row ->
+        row.committerTimeMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() == today } ?: false
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Heading()
         Spacer(Modifier.height(34.dp))
         Text("Today's work", style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(10.dp))
-        Text("Your GitHub commits will appear here after you connect Kunmit.", color = Daymark.muted)
+        Text(if (state.login == null) "Connect GitHub to find work from your selected repositories."
+            else "Connected as ${state.login}", color = Daymark.muted)
         Spacer(Modifier.height(24.dp))
-        DaymarkCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(20.dp)) {
-                SectionLabel("GITHUB CONNECTION")
-                Spacer(Modifier.height(8.dp))
-                Text("Not connected yet", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Text("The next build will add secure sign-in and list today's work across your selected repositories and branches.",
+        if (state.login == null) {
+            DaymarkCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp)) {
+                    SectionLabel("GITHUB CONNECTION")
+                    Spacer(Modifier.height(8.dp))
+                    if (state.deviceAuthorization != null) {
+                        Text("Enter this code on GitHub", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(10.dp))
+                        SelectionContainer {
+                            Text(state.deviceAuthorization.userCode, fontFamily = FontFamily.Monospace,
+                                fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text("The code expires in about 15 minutes.", color = Daymark.muted)
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = { openUrl(state.deviceAuthorization.verificationUri) },
+                            modifier = Modifier.fillMaxWidth()) { Text("Open GitHub verification") }
+                    } else {
+                        Text(if (configured) "Sign in with GitHub" else "GitHub App setup is pending",
+                            style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(6.dp))
+                        Text(if (configured) "Kunmit requests read-only access to the repositories you choose."
+                            else "The public GitHub App client ID must be configured before sign-in is available.",
+                            color = Daymark.muted)
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = startSignIn, enabled = configured && !state.busy,
+                            modifier = Modifier.fillMaxWidth()) { Text("Connect GitHub") }
+                    }
+                }
+            }
+        } else {
+            DaymarkCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp)) {
+                    SectionLabel("SYNC STATUS")
+                    Spacer(Modifier.height(6.dp))
+                    Text(state.lastSyncMillis?.let { "Last checked ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(it)}" }
+                        ?: "No sync yet", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = sync, enabled = !state.busy, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Daymark.coral)) {
+                        Text(if (state.busy) "Checking…" else "Check for commits", color = androidx.compose.ui.graphics.Color.White)
+                    }
+                    if (installationUrl != null) {
+                        Text("Manage repository access  →", Modifier.clickable { openUrl(installationUrl) }
+                            .padding(top = 12.dp, bottom = 4.dp), color = Daymark.ink)
+                    }
+                }
+            }
+            Spacer(Modifier.height(25.dp))
+            SectionLabel("TODAY  ·  ${todaysCommits.size} COMMITS")
+            Spacer(Modifier.height(9.dp))
+            if (todaysCommits.isEmpty()) {
+                Text("No commits found today. Check that the Kunmit GitHub App is installed on your repositories.",
                     color = Daymark.muted)
             }
+            todaysCommits.forEach { commit ->
+                DaymarkCard(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                    Column(Modifier.padding(15.dp)) {
+                        SectionLabel(commit.repository.uppercase())
+                        Spacer(Modifier.height(5.dp))
+                        Text(commit.message.ifBlank { "Commit ${commit.sha.take(7)}" },
+                            style = MaterialTheme.typography.titleMedium)
+                        Text("${commit.branch}  ·  ${commit.sha.take(7)}", color = Daymark.muted, fontSize = 12.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(commit.rewardStatus, color = Daymark.coral, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        if (state.message != null) {
+            Spacer(Modifier.height(12.dp))
+            Text(state.message, color = Daymark.muted)
         }
     }
 }
@@ -365,6 +469,8 @@ private fun AccountScreen(
     usageGranted: Boolean, overlayGranted: Boolean, notificationGranted: Boolean,
     openUsageSettings: () -> Unit, openOverlaySettings: () -> Unit,
     requestNotifications: () -> Unit, addDebugCommit: () -> Unit,
+    githubState: GitHubUiState, installationUrl: String?,
+    signOutGitHub: () -> Unit, openUrl: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Heading(); Spacer(Modifier.height(34.dp))
@@ -379,7 +485,20 @@ private fun AccountScreen(
         Spacer(Modifier.height(22.dp))
         SectionLabel("GITHUB")
         DaymarkCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text("Sign-in will be added with the GitHub connection.", Modifier.padding(18.dp), color = Daymark.muted)
+            Column(Modifier.padding(18.dp)) {
+                Text(githubState.login?.let { "Connected as $it" } ?: "Not connected yet",
+                    style = MaterialTheme.typography.titleMedium)
+                Text(if (githubState.login == null) "Connect from the Work tab to check commits."
+                    else "Kunmit can read commits from repositories you authorize.", color = Daymark.muted)
+                if (githubState.login != null) {
+                    installationUrl?.let { url ->
+                        Text("Manage repositories  →", Modifier.clickable { openUrl(url) }.padding(top = 12.dp),
+                            color = Daymark.coral)
+                    }
+                    Text("Sign out", Modifier.clickable(onClick = signOutGitHub).padding(top = 12.dp),
+                        color = Daymark.coral)
+                }
+            }
         }
         if (BuildConfig.DEBUG) {
             Spacer(Modifier.height(26.dp))
