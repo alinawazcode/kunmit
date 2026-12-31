@@ -15,6 +15,9 @@ import com.alinawazcode.kunmit.data.github.DevicePollResult
 import com.alinawazcode.kunmit.data.github.GitHubApiException
 import com.alinawazcode.kunmit.data.github.GitHubManager
 import com.alinawazcode.kunmit.data.github.SignInRequired
+import com.alinawazcode.kunmit.reminders.ReminderPreferences
+import com.alinawazcode.kunmit.reminders.ReminderScheduler
+import com.alinawazcode.kunmit.reminders.ReminderSettings
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +41,8 @@ data class GitHubUiState(
 
 class KunmitViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = KunmitRepository(KunmitDatabase.get(application))
+    private val dao = KunmitDatabase.get(application).dao()
+    private val reminderSettings = ReminderSettings(application)
     private val github = GitHubManager(application)
     private val activeDay = MutableStateFlow(LocalDate.now())
     private val _githubState = MutableStateFlow(GitHubUiState())
@@ -45,6 +50,12 @@ class KunmitViewModel(application: Application) : AndroidViewModel(application) 
     val githubConfigured: Boolean get() = github.configured
     val installationUrl: String? get() = github.installationUrl
     val commits = github.discoveredCommits.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val reminders = reminderSettings.preferences.stateIn(viewModelScope,
+        SharingStarted.WhileSubscribed(5_000), ReminderPreferences())
+    val todayCommits = activeDay.flatMapLatest { dao.observeRealRewards(it.toString()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val rewardDays = dao.observeRewardDays().stateIn(viewModelScope,
+        SharingStarted.WhileSubscribed(5_000), emptyList())
     private var signInJob: Job? = null
 
     val blockedApps: StateFlow<List<BlockedAppEntity>> = repository.blockedApps.stateIn(
@@ -74,6 +85,14 @@ class KunmitViewModel(application: Application) : AndroidViewModel(application) 
     fun refreshDay() {
         activeDay.value = LocalDate.now()
         refreshGitHubState()
+        viewModelScope.launch { ReminderScheduler.scheduleAll(getApplication()) }
+    }
+
+    fun setReminder(day: Boolean, enabled: Boolean, hour: Int, minute: Int) {
+        viewModelScope.launch {
+            reminderSettings.set(day, enabled, hour, minute)
+            ReminderScheduler.scheduleAll(getApplication())
+        }
     }
 
     private fun refreshGitHubState() {
@@ -131,7 +150,7 @@ class KunmitViewModel(application: Application) : AndroidViewModel(application) 
             val earned = try {
                 val report = github.sync()
                 _githubState.update { it.copy(message =
-                    "Found ${report.commitCount} commits across ${report.repositoryCount} repositories; ${report.rewardedCount} rewarded.",
+                    "Found ${report.commitCount} commits across ${report.repositoryCount} repositories; ${report.rewardedCount} new rewards.",
                     lastSyncMillis = github.lastSyncMillis) }
                 report.rewardedCount > 0
             } catch (_: SignInRequired) {

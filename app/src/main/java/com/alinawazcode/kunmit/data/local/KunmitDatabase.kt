@@ -88,6 +88,18 @@ interface KunmitDao {
     @Query("SELECT EXISTS(SELECT 1 FROM rewarded_commit WHERE day = :day AND fingerprint = :fingerprint)")
     suspend fun hasRewardFingerprint(day: String, fingerprint: String): Boolean
 
+    @Query("SELECT COUNT(*) FROM rewarded_commit WHERE day = :day AND repo != 'debug'")
+    fun observeRealRewards(day: String): Flow<Int>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM rewarded_commit WHERE day = :day AND repo != 'debug')")
+    suspend fun hasRealRewardToday(day: String): Boolean
+
+    @Query("SELECT DISTINCT day FROM rewarded_commit WHERE repo != 'debug' ORDER BY day DESC")
+    fun observeRewardDays(): Flow<List<String>>
+
+    @Query("SELECT repository FROM discovered_commit ORDER BY COALESCE(committerTimeMillis, observedAt) DESC LIMIT 1")
+    suspend fun latestRepository(): String?
+
     @Query("SELECT * FROM discovered_commit ORDER BY observedAt DESC")
     fun observeDiscoveredCommits(): Flow<List<DiscoveredCommitEntity>>
 

@@ -1,6 +1,7 @@
 package com.alinawazcode.kunmit.ui
 
 import android.Manifest
+import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -45,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -65,6 +67,7 @@ import com.alinawazcode.kunmit.data.local.DiscoveredCommitEntity
 import com.alinawazcode.kunmit.ui.theme.CommitGateMark
 import com.alinawazcode.kunmit.ui.theme.Daymark
 import com.alinawazcode.kunmit.ui.theme.KunmitTheme
+import com.alinawazcode.kunmit.reminders.ReminderPreferences
 import java.time.LocalDate
 import java.time.Instant
 import java.time.ZoneId
@@ -85,6 +88,9 @@ class MainActivity : ComponentActivity() {
             val ledger by viewModel.ledger.collectAsState()
             val githubState by viewModel.githubState.collectAsState()
             val commits by viewModel.commits.collectAsState()
+            val reminders by viewModel.reminders.collectAsState()
+            val todayCommits by viewModel.todayCommits.collectAsState()
+            val rewardDays by viewModel.rewardDays.collectAsState()
             var page by rememberSaveable { mutableStateOf(0) }
             KunmitTheme {
                 Scaffold(
@@ -98,6 +104,9 @@ class MainActivity : ComponentActivity() {
                                 selectedCount = blocked.size,
                                 monitoringEnabled = monitoringEnabled,
                                 latestCommit = commits.firstOrNull(),
+                                todayCommits = todayCommits,
+                                streak = streakThroughToday(rewardDays, LocalDate.now()),
+                                lastSyncMillis = githubState.lastSyncMillis,
                                 onWork = { page = 1 },
                             )
                             1 -> WorkScreen(
@@ -121,6 +130,8 @@ class MainActivity : ComponentActivity() {
                                 onPermissions = { page = 3 },
                                 githubLogin = githubState.login,
                                 onAccount = { page = 3 },
+                                reminders = reminders,
+                                setReminder = viewModel::setReminder,
                             )
                             else -> AccountScreen(
                                 usageGranted = usageGranted,
@@ -301,7 +312,8 @@ private fun DaymarkCard(modifier: Modifier = Modifier, content: @Composable () -
 
 @Composable
 private fun TodayScreen(ledger: DayLedger, selectedCount: Int, monitoringEnabled: Boolean,
-    latestCommit: DiscoveredCommitEntity?, onWork: () -> Unit) {
+    latestCommit: DiscoveredCommitEntity?, todayCommits: Int, streak: Int, lastSyncMillis: Long?,
+    onWork: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Heading()
         Spacer(Modifier.height(32.dp))
@@ -325,6 +337,15 @@ private fun TodayScreen(ledger: DayLedger, selectedCount: Int, monitoringEnabled
                     Text("${ledger.usedSeconds / 60} min", style = MaterialTheme.typography.titleMedium)
                     Text("used", color = Daymark.muted, fontSize = 12.sp)
                 }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        DaymarkCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("$todayCommits qualifying commits today  ·  $streak day streak",
+                    style = MaterialTheme.typography.titleSmall)
+                Text(lastSyncMillis?.let { "Last synced ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(it)}" }
+                    ?: "GitHub has not synced yet", color = Daymark.muted, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -476,6 +497,7 @@ private fun LimitsScreen(
     monitoringEnabled: Boolean, toggleApp: (String, String, Boolean) -> Unit,
     toggleMonitoring: () -> Unit, onPermissions: () -> Unit,
     githubLogin: String?, onAccount: () -> Unit,
+    reminders: ReminderPreferences, setReminder: (Boolean, Boolean, Int, Int) -> Unit,
 ) {
     val selected = blockedApps.map { it.packageName }.toSet()
     var search by rememberSaveable { mutableStateOf("") }
@@ -543,10 +565,13 @@ private fun LimitsScreen(
             Spacer(Modifier.height(8.dp))
             SectionLabel("REMINDERS")
             Spacer(Modifier.height(8.dp))
-            DaymarkCard(Modifier.fillMaxWidth()) {
-                Text("Daytime and evening reminders are coming in Phase 5.",
-                    Modifier.padding(17.dp), color = Daymark.muted)
-            }
+            ReminderRow("Daytime", true, reminders.dayEnabled, reminders.dayHour,
+                reminders.dayMinute, setReminder)
+            Spacer(Modifier.height(8.dp))
+            ReminderRow("Evening", false, reminders.nightEnabled, reminders.nightHour,
+                reminders.nightMinute, setReminder)
+            Text("Reminders need notifications and internet. They pause after a qualifying commit today.",
+                Modifier.padding(top = 8.dp), color = Daymark.muted, fontSize = 12.sp)
             Spacer(Modifier.height(14.dp))
             SectionLabel("GITHUB ACCOUNT")
             Spacer(Modifier.height(8.dp))
@@ -557,6 +582,40 @@ private fun LimitsScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+@Composable
+private fun ReminderRow(label: String, day: Boolean, enabled: Boolean, hour: Int, minute: Int,
+    setReminder: (Boolean, Boolean, Int, Int) -> Unit) {
+    val context = LocalContext.current
+    DaymarkCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(label, fontWeight = FontWeight.SemiBold)
+                Text(java.time.LocalTime.of(hour, minute).format(DateTimeFormatter.ofPattern("h:mm a")),
+                    Modifier.clickable {
+                        TimePickerDialog(context, { _, newHour, newMinute ->
+                            setReminder(day, enabled, newHour, newMinute)
+                        }, hour, minute, false).show()
+                    }.padding(vertical = 8.dp), color = Daymark.coral)
+            }
+            Switch(checked = enabled,
+                onCheckedChange = { setReminder(day, it, hour, minute) })
+        }
+    }
+}
+
+internal fun streakThroughToday(days: List<String>, today: LocalDate): Int {
+    val rewarded = days.toSet()
+    var date = today
+    if (date.toString() !in rewarded) date = date.minusDays(1)
+    var count = 0
+    while (date.toString() in rewarded) {
+        count++
+        date = date.minusDays(1)
+    }
+    return count
 }
 
 @Composable

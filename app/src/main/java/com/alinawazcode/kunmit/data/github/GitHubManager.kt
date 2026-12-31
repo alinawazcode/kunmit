@@ -89,7 +89,7 @@ class GitHubManager(
                     if (decision.secondsAwarded > 0) rewarded++
                     val status = when (decision.assessment.rejection) {
                         null -> if (decision.secondsAwarded > 0) "Rewarded" else "Daily cap reached"
-                        CommitRejection.SHA_ALREADY_REWARDED -> "Rewarded earlier"
+                        CommitRejection.SHA_ALREADY_REWARDED -> "Rewarded"
                         CommitRejection.CHANGE_ALREADY_REWARDED -> "Duplicate change"
                         CommitRejection.WRONG_AUTHOR -> "Different author"
                         CommitRejection.WRONG_DAY -> "Different day"

@@ -15,6 +15,10 @@ Compare the installed APK on the OnePlus 8T 5G against the prototype at the phon
 | Account | Permission states and GitHub connection controls | Initial permission screenshot reviewed; connected state awaits another phone check |
 | App icon | Commit Gate K readable at launcher size on light and dark wallpaper | Launcher screenshot still needed |
 
+## Second phone comparison (1 January 2027)
+
+The owner supplied six more OnePlus 8T screenshots. The revised Today, Work, Limits and Account screens now show the warmer Daymark palette, GitHub connection, commit list, and social apps above the full installed-app list. Five qualifying commits produced a 50-minute balance. A repeat sync showed zero new rewards, although the Work rows previously said “Rewarded earlier”; the new build shortens that to “Rewarded.” The screenshots show zero selected apps and all monitoring permissions off, so the latest block screen and earned-time opening behavior remain unverified. They also do not include the launcher icon. The new dashboard and reminder controls were added after these screenshots and still need a phone comparison.
+
 ## First phone comparison (1 January 2027)
 
 The owner supplied nine OnePlus 8T screenshots from the first Daymark APK. They show Today, Work, Limits, Account, Block, and the monitoring notification. The supplied images did not show the launcher icon. Compared with the approved prototype, Today and Block preserve the large time display, arc, and primary actions; the actual screens are flatter and cooler, and navigation used dots instead of icons. Work and Account still showed their Phase 2 GitHub placeholders. Limits started with unrelated apps in alphabetical order, placing social apps and the reminder/account areas far down the list. The current revision warms the palette, adds navigation icons, surfaces social apps first with search and an expandable list, and wires the GitHub states. These revisions require a new installed APK comparison; code review is not a phone screenshot verification.
