@@ -3,36 +3,104 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f1eb">
-  <meta name="description" content="Kunmit helps Android developers earn focused breaks through qualifying GitHub commits.">
+  <meta name="theme-color" content="#f8ede5">
+  <meta name="description" content="Kunmit is an open source Android app that turns qualifying GitHub commits into time for the apps you choose to limit.">
+  <meta property="og:title" content="Kunmit — Make progress. Earn a break.">
+  <meta property="og:description" content="Choose your limits. Push meaningful work. Earn your break.">
+  <meta property="og:image" content="https://alinawazcode.github.io/kunmit/today.jpg">
   <title>Kunmit — Make progress. Earn a break.</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="site-header wrap">
-    <a class="brand" href="#top"><img src="logo.svg" alt="" width="38" height="38"><span>kunmit</span></a>
-    <nav aria-label="Main navigation"><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="https://github.com/alinawazcode/kunmit">Source code</a></nav>
+    <a class="brand" href="#top" aria-label="Kunmit home"><img src="logo.svg" alt="" width="38" height="38"><span>kunmit</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#how">How it works</a>
+      <a href="#demo">See the app</a>
+      <a href="https://github.com/alinawazcode/kunmit">Source code</a>
+    </nav>
   </header>
+
   <main id="top">
     <section class="hero wrap">
       <div class="hero-copy">
-        <p class="eyebrow">A calmer way to stay on course</p>
+        <p class="eyebrow">Open source · Android 8.0+</p>
         <h1>Make progress.<br><em>Earn a break.</em></h1>
-        <p class="intro">Kunmit turns qualifying GitHub commits into time for the apps you choose to limit. Your work opens the door to your break.</p>
-        <div class="actions"><a class="button" href="https://github.com/alinawazcode/kunmit/releases">View downloads <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/alinawazcode/kunmit">Explore the code →</a></div>
-        <p class="release-note"><strong>Android 8.0+.</strong> Download the signed APK from GitHub Releases. Some Android phones restrict background monitoring, so check app blocking on your device.</p>
+        <p class="intro">Kunmit gives your chosen apps a pause until your GitHub work earns time for them. Ten minutes per qualifying commit. Your day, on your terms.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/alinawazcode/kunmit/releases/latest">Download Kunmit <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="#demo">See it in action <span aria-hidden="true">↘</span></a>
+        </div>
+        <p class="release-note">Signed APK on GitHub Releases. Check app blocking on your phone after setup; Android background restrictions vary by device.</p>
       </div>
-      <div class="preview"><div class="phones"><img src="today.jpg" alt="Kunmit Today screen on OnePlus 8T showing 50 minutes earned"><img src="work.jpg" alt="Kunmit Work screen on OnePlus 8T showing GitHub sync and commits"></div><span>Real OnePlus 8T screenshots · owner device testing</span></div>
+      <figure class="hero-visual">
+        <div class="hero-phones">
+          <img src="today.jpg" alt="Kunmit Today screen showing an 80-minute balance, eight qualifying commits, and a one-day streak" width="720" height="1495">
+          <img src="limits.jpg" alt="Kunmit Limits screen showing active monitoring and Facebook, Instagram, and TikTok selected" width="720" height="1502">
+        </div>
+        <figcaption>Real screens, captured on a OnePlus 8T 5G</figcaption>
+      </figure>
     </section>
-    <section class="features" id="how"><div class="wrap"><p class="eyebrow">The daily rhythm</p><h2>A little work. A little room.</h2><div class="feature-grid">
-      <article><span class="number">01</span><h3>Choose your limits</h3><p>Pick the Android apps that need a pause. Kunmit monitors only while you turn it on.</p></article>
-      <article><span class="number">02</span><h3>Push meaningful work</h3><p>Connect GitHub and select repositories. A qualifying commit earns 10 minutes, up to 90 per day.</p></article>
-      <article><span class="number">03</span><h3>Take your break</h3><p>Spend your shared balance across selected apps. Your time resets at local midnight.</p></article>
-    </div></div></section>
-    <section class="details wrap" id="privacy"><div><p class="eyebrow">Built with care</p><h2>Your progress stays yours.</h2></div><div><p>Kunmit has no account server, ads, or analytics. It stores your balance and selected apps on your phone, protects GitHub tokens with Android Keystore, and requests read-only access to repositories you select.</p><p><a class="text-link" href="https://github.com/alinawazcode/kunmit/blob/main/PRIVACY.md">Read the privacy details →</a></p></div></section>
-    <section class="download"><div class="wrap download-inner"><div><p class="eyebrow">Open source Android app</p><h2>Download Kunmit.</h2><p>Android 8.0 or newer. Install the signed APK and choose your limits.</p></div><a class="button light" href="https://github.com/alinawazcode/kunmit/releases/latest">Download for Android ↗</a></div></section>
+
+    <section class="features" id="how">
+      <div class="wrap">
+        <p class="eyebrow">A daily rhythm</p>
+        <h2>Work first. Breaks follow.</h2>
+        <div class="feature-grid">
+          <article><span class="number">01</span><h3>Choose your limits</h3><p>Pick installed apps and start monitoring when you want Kunmit to keep you on course.</p></article>
+          <article><span class="number">02</span><h3>Push meaningful work</h3><p>Connect GitHub and select repositories. A qualifying commit earns 10 minutes, up to 90 earned minutes per day.</p></article>
+          <article><span class="number">03</span><h3>Use your time</h3><p>Your shared balance works across the apps you selected. Today shows what you have earned and spent.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="demo wrap" id="demo">
+      <div class="section-heading">
+        <div><p class="eyebrow">See the real app</p><h2>From commit to break.</h2></div>
+        <p>Watch the 22-second walkthrough, then explore the screens captured from the released Android app.</p>
+      </div>
+      <div class="demo-layout">
+        <div class="video-panel">
+          <video controls playsinline preload="metadata" poster="today.jpg" aria-label="Kunmit app walkthrough showing Today, Work, Limits, Account, and GitHub sync">
+            <source src="walkthrough.mp4" type="video/mp4">
+            Your browser cannot play this video. <a href="walkthrough.mp4">Download the walkthrough</a>.
+          </video>
+          <div class="video-caption"><span>01 / App walkthrough</span><a href="walkthrough.mp4">Open video ↗</a></div>
+        </div>
+        <div class="demo-note">
+          <span class="rule"></span>
+          <p class="eyebrow">Made for the everyday</p>
+          <h3>See your progress without losing sight of your day.</h3>
+          <p>Review commits, see why one qualifies, choose your limits, and check the time you have earned. The app keeps the important numbers close and the controls simple.</p>
+        </div>
+      </div>
+      <div class="screen-grid" aria-label="App screenshots">
+        <figure><img src="today.jpg" loading="lazy" alt="Today screen: 80 minutes remaining, 80 earned, zero used" width="720" height="1495"><figcaption><strong>Today</strong><span>Your daily balance</span></figcaption></figure>
+        <figure><img src="work.jpg" loading="lazy" alt="Work screen: GitHub sync and commit review" width="720" height="1484"><figcaption><strong>Work</strong><span>Commits and rewards</span></figcaption></figure>
+        <figure><img src="limits.jpg" loading="lazy" alt="Limits screen: selected apps and monitoring" width="720" height="1502"><figcaption><strong>Limits</strong><span>Apps and reminders</span></figcaption></figure>
+        <figure><img src="account.jpg" loading="lazy" alt="Account screen: permission status and GitHub connection" width="720" height="1493"><figcaption><strong>Account</strong><span>Setup and access</span></figcaption></figure>
+      </div>
+    </section>
+
+    <section class="details" id="privacy">
+      <div class="wrap details-inner">
+        <div><p class="eyebrow">Local-first by design</p><h2>Your progress stays yours.</h2></div>
+        <div><p>Kunmit has no account server, ads, or analytics. Your app choices and time balance stay on your phone. GitHub sign-in uses device flow, and the GitHub App requests read-only access only to repositories you authorize.</p><a class="text-link" href="https://github.com/alinawazcode/kunmit/blob/main/PRIVACY.md">Read the privacy details →</a></div>
+      </div>
+    </section>
+
+    <section class="download">
+      <div class="wrap download-inner">
+        <div><p class="eyebrow">Open source Android app</p><h2>Make room for a break.</h2><p>Download the signed APK, choose your limits, and connect the projects you work on.</p></div>
+        <a class="button light" href="https://github.com/alinawazcode/kunmit/releases/latest">Download for Android ↗</a>
+      </div>
+    </section>
   </main>
-  <footer class="wrap"><span>© 2027 Ali Nawaz · Kunmit</span><div><a href="https://github.com/alinawazcode/kunmit/blob/main/LICENSE">MIT license</a><a href="https://github.com/alinawazcode/kunmit/issues">Issues</a><a href="https://github.com/apps/kunmit-focus">GitHub App</a></div></footer>
+
+  <footer class="wrap">
+    <span>© 2027 Ali Nawaz · Kunmit</span>
+    <div><a href="https://github.com/alinawazcode/kunmit">GitHub</a><a href="https://github.com/alinawazcode/kunmit/blob/main/LICENSE">MIT license</a><a href="https://github.com/alinawazcode/kunmit/issues">Issues</a></div>
+  </footer>
 </body>
 </html>

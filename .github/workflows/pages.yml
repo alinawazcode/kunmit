@@ -5,8 +5,9 @@ on:
     branches: [main]
     paths:
       - 'site/**'
-      - 'docs/design/approved-commit-gate.svg'
+      - 'docs/design/commit-gate-mark.svg'
       - 'docs/screenshots/**'
+      - 'docs/media/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -29,9 +30,9 @@ jobs:
         run: |
           mkdir -p public
           cp site/index.html site/style.css public/
-          cp docs/design/approved-commit-gate.svg public/logo.svg
-          cp docs/screenshots/today.jpg public/today.jpg
-          cp docs/screenshots/work.jpg public/work.jpg
+          cp docs/design/commit-gate-mark.svg public/logo.svg
+          cp docs/screenshots/{today,work,limits,account}.jpg public/
+          cp docs/media/kunmit-walkthrough.mp4 public/walkthrough.mp4
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

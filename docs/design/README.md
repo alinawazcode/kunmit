@@ -8,12 +8,16 @@ Compare the installed APK on the OnePlus 8T 5G against the prototype at the phon
 
 | Screen | Prototype elements to compare | Status |
 |---|---|---|
-| Today | Warm chalk background; plum serif title and large balance; coral time arc; earned and used totals; work action | Initial phone screenshot reviewed; revised palette and navigation await another phone check |
-| Work | Clear GitHub account state; today’s repositories and branches; commit rows and reward status | Initial placeholder screenshot reviewed; connected state awaits a configured GitHub App and phone check |
+| Today | Warm chalk background; plum serif title and large balance; coral time arc; earned and used totals; work action | Latest supplied capture confirms palette, arc, balance, earned/used totals, streak, and navigation; lower content is below the capture |
+| Work | Clear GitHub account state; today’s repositories and branches; commit rows and reward status | Latest supplied capture confirms connected state, sync, commit list, and a merge-commit rejection |
 | Block | Quiet zero-time message; arc; emergency action; Go home; Commit Gate mark | Initial phone screenshot reviewed; new sync action awaits another phone check |
-| Limits | App selection, monitoring state, reminder area, account access | Initial phone screenshot reviewed; social-app priority, search, and cards await another phone check |
-| Account | Permission states and GitHub connection controls | Initial permission screenshot reviewed; connected state awaits another phone check |
+| Limits | App selection, monitoring state, reminder area, account access | Latest supplied capture confirms active monitoring, search, three selected social apps, and the beginning of reminders |
+| Account | Permission states and GitHub connection controls | Latest supplied capture confirms all three permissions ready and a connected GitHub account |
 | App icon | Commit Gate K readable at launcher size on light and dark wallpaper | Launcher screenshot still needed |
+
+## Latest phone captures (1 January 2027)
+
+The owner supplied four more OnePlus 8T captures and a 22-second recording of the released app. The captures replace the earlier public screenshot set: [Today](../screenshots/today.jpg), [Work](../screenshots/work.jpg), [Limits](../screenshots/limits.jpg), and [Account](../screenshots/account.jpg). The recording shows navigation through those screens and a GitHub check. It does not show the block screen or launcher icon, so those two comparisons remain open. The transparent [Commit Gate mark](commit-gate-mark.svg) retains the Android icon geometry and is now used by the README and website navigation.
 
 ## Second phone comparison (1 January 2027)
 
