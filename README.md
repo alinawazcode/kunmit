@@ -6,7 +6,7 @@
 
 [Website](https://alinawazcode.github.io/kunmit/) · [Downloads](https://github.com/alinawazcode/kunmit/releases) · [GitHub App](https://github.com/apps/kunmit-focus) · [Privacy](PRIVACY.md) · [Development plan](PLAN.md)
 
-> **Preview status:** GitHub sign-in, commit rewards, and the Daymark screens have been checked on a OnePlus 8T 5G. The combined reward and blocking flow, reminder delivery after reboot, private repository access, and seven days of reliability use still need phone testing. Use a preview release for testing, not as a guaranteed lock.
+The owner has tested Kunmit on a OnePlus 8T 5G. CI checks the core rules, app unit tests, and APK build. Android background behavior varies by device, so confirm monitoring and reminders on your phone after installation.
 
 ## What it does
 
@@ -21,17 +21,17 @@ A qualifying commit must be authored by the signed-in GitHub user, have a commit
 
 ## Install
 
-1. On an Android 8.0 or newer phone, open the [Releases page](https://github.com/alinawazcode/kunmit/releases). Install a signed APK when one is available. The GitHub Actions debug artifact is for development testing and may not upgrade cleanly to a signed release.
+1. On an Android 8.0 or newer phone, download the signed APK from the [latest release](https://github.com/alinawazcode/kunmit/releases/latest). The GitHub Actions debug artifact is for development testing and may not upgrade cleanly to the signed release.
 2. Open Kunmit and grant Usage Access, Display over other apps, and notifications when prompted. Pick the apps to limit in **Limits**, then turn on monitoring.
 3. In **Work**, connect GitHub, enter the device code on GitHub, and install Kunmit Focus on the repositories you choose. Tap **Check for commits** after pushing.
 
-If no signed APK is listed yet, the public release is still being prepared. Build instructions are below. Android can restrict background activity on some phones, so verify the block screen on your device before relying on it.
+Android can restrict background activity on some phones, so verify the block screen on your device before relying on it.
 
-## Design preview
+## Real device screenshots
 
-![Approved Daymark design mockup](docs/design/approved-daymark.png)
+<p><img src="docs/screenshots/today.jpg" width="250" alt="Today screen showing earned balance"> <img src="docs/screenshots/work.jpg" width="250" alt="Work screen showing GitHub commits"> <img src="docs/screenshots/limits.jpg" width="250" alt="Limits screen showing app selection"> <img src="docs/screenshots/account.jpg" width="250" alt="Account screen showing permission and GitHub settings"></p>
 
-The image is the **approved design prototype** with sample data. [Phone comparison notes](docs/design/README.md) record which installed screens have been reviewed. User-supplied screenshots are kept out of the public repository.
+Captured on the owner's OnePlus 8T 5G. These images show the tested GitHub reward build; the newer dashboard and reminder controls are not visible in them. The [approved design and comparison notes](docs/design/README.md) remain available for contributors.
 
 ## Privacy and permissions
 
@@ -58,7 +58,7 @@ Set the public Gradle values `kunmitGithubClientId` and `kunmitGithubAppSlug` (o
 gradle :core:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Read the [phone test checklist](docs/TESTING.md) before calling a build stable. The approved screens have been compared with screenshots, but the current build still needs the full blocking and reminder checks.
+Read the [phone test checklist](docs/TESTING.md) for the checks behind the release and device-specific follow-up checks.
 
 ## Contribute
 
