@@ -30,6 +30,7 @@ jobs:
         run: |
           mkdir -p public
           cp site/index.html site/style.css public/
+          cp -R site/fonts public/fonts
           cp docs/design/commit-gate-mark.svg public/logo.svg
           cp docs/screenshots/{today,work,limits,account}.jpg public/
           cp docs/media/kunmit-walkthrough.mp4 public/walkthrough.mp4
