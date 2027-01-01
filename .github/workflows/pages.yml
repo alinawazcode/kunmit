@@ -6,7 +6,7 @@ on:
     paths:
       - 'site/**'
       - 'docs/design/approved-commit-gate.svg'
-      - 'docs/design/approved-daymark.png'
+      - 'docs/screenshots/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -20,11 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
@@ -33,9 +30,17 @@ jobs:
           mkdir -p public
           cp site/index.html site/style.css public/
           cp docs/design/approved-commit-gate.svg public/logo.svg
-          cp docs/design/approved-daymark.png public/daymark-preview.png
+          cp docs/screenshots/today.jpg public/today.jpg
+          cp docs/screenshots/work.jpg public/work.jpg
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -1,4 +1,4 @@
-name: Signed preview release
+name: Signed Android release
 
 on:
   workflow_dispatch:
@@ -53,14 +53,14 @@ jobs:
         run: |
           apk=app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
-          cp "$apk" kunmit-0.2.0-preview.apk
-          sha256sum kunmit-0.2.0-preview.apk > kunmit-0.2.0-preview.apk.sha256
-      - name: Publish prerelease
+          cp "$apk" kunmit-1.0.0.apk
+          sha256sum kunmit-1.0.0.apk > kunmit-1.0.0.apk.sha256
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.2.0-preview.1 \
-            kunmit-0.2.0-preview.apk kunmit-0.2.0-preview.apk.sha256 \
-            --prerelease --target "$GITHUB_SHA" \
-            --title 'Kunmit 0.2.0 preview' \
+          gh release create v1.0.0 \
+            kunmit-1.0.0.apk kunmit-1.0.0.apk.sha256 \
+            --target "$GITHUB_SHA" \
+            --title 'Kunmit 1.0.0' \
             --notes-file docs/RELEASE_NOTES.md
