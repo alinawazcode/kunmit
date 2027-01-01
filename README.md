@@ -1,65 +1,76 @@
-<p align="center"><img src="docs/design/approved-commit-gate.svg" width="112" alt="Kunmit Commit Gate logo"></p>
+<div align="center">
+  <img src="docs/design/commit-gate-mark.svg" width="76" height="76" alt="Kunmit Commit Gate logo">
+  <h1>Kunmit</h1>
+  <p><strong>Make progress. Earn a break.</strong></p>
+  <p>An open source Android app that turns qualifying GitHub commits into time for the apps you choose to limit.</p>
+  <p>
+    <a href="https://github.com/alinawazcode/kunmit/releases/latest"><strong>Download for Android</strong></a> ·
+    <a href="https://alinawazcode.github.io/kunmit/#demo">Watch the app</a> ·
+    <a href="https://alinawazcode.github.io/kunmit/">Website</a> ·
+    <a href="PRIVACY.md">Privacy</a>
+  </p>
+  <p>Android 8.0+ &nbsp;·&nbsp; MIT licensed &nbsp;·&nbsp; No ads or analytics</p>
+</div>
 
-# Kunmit
+---
 
-**Make progress. Earn a break.** Kunmit gives Android users time in selected apps when they make qualifying GitHub commits. Each valid commit earns 10 minutes, up to 90 minutes a day. The [Daymark interface](docs/design/README.md) and Commit Gate mark were chosen for the project.
+## Your work earns your time
 
-[Website](https://alinawazcode.github.io/kunmit/) · [Downloads](https://github.com/alinawazcode/kunmit/releases) · [GitHub App](https://github.com/apps/kunmit-focus) · [Privacy](PRIVACY.md) · [Development plan](PLAN.md)
+Choose the apps that tend to pull you away. Connect your GitHub account and authorize the repositories you want Kunmit to check. Every qualifying commit earns **10 minutes** across your selected apps, up to **90 minutes earned per day**. When your balance reaches zero, Kunmit shows a block screen until you earn more time or use your daily emergency unlock.
 
-The owner has tested Kunmit on a OnePlus 8T 5G. CI checks the core rules, app unit tests, and APK build. Android background behavior varies by device, so confirm monitoring and reminders on your phone after installation.
+| Set your limits | Push your work | Take your break |
+|:---|:---|:---|
+| Select installed apps and start monitoring. | Check GitHub after a push or let Kunmit sync while online. | See your remaining balance and spend it across the apps you selected. |
 
-## What it does
+### The app, on a real phone
 
-- Pick installed apps to limit. A foreground monitor displays a block screen when the shared daily balance reaches zero.
-- Sign in through the [Kunmit Focus GitHub App](https://github.com/apps/kunmit-focus) and select repositories. Kunmit reads commits from their branches and gives 10 minutes for each qualifying commit.
-- See today's balance, earned and used minutes, qualifying commits, streak, latest work, and last sync.
-- Check GitHub on demand or through a periodic online sync. Previously earned time remains usable offline.
-- Choose daytime and evening reminders. Notifications are sent when online and skipped once a qualifying commit is rewarded that day.
-- Use one five-minute emergency unlock per day.
+These are captures from the released app on a OnePlus 8T 5G. The walkthrough shows Today, Work, Limits, Account, and a GitHub check.
 
-A qualifying commit must be authored by the signed-in GitHub user, have a committer date of today in the phone's local time, have one parent, and change at least three non-blank lines. A SHA is rewarded once; the same change fingerprint is not rewarded twice in one day. The [full rules](PLAN.md#2-product-rules) explain the daily cap and resets.
+<p align="center"><a href="https://alinawazcode.github.io/kunmit/#demo"><img src="docs/screenshots/today.jpg" width="220" alt="Play the 22-second Kunmit walkthrough, starting on the Today screen"></a></p>
+<p align="center"><a href="https://alinawazcode.github.io/kunmit/#demo"><strong>▶ Watch the 22-second walkthrough</strong></a> · <a href="https://alinawazcode.github.io/kunmit/walkthrough.mp4">Open the MP4</a></p>
 
-## Install
+| Today | Work | Limits | Account |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/today.jpg" width="185" alt="Today: 80 minutes earned and 8 qualifying commits"> | <img src="docs/screenshots/work.jpg" width="185" alt="Work: GitHub sync and recent commit list"> | <img src="docs/screenshots/limits.jpg" width="185" alt="Limits: monitoring and selected apps"> | <img src="docs/screenshots/account.jpg" width="185" alt="Account: permissions and connected GitHub account"> |
 
-1. On an Android 8.0 or newer phone, download the signed APK from the [latest release](https://github.com/alinawazcode/kunmit/releases/latest). The GitHub Actions debug artifact is for development testing and may not upgrade cleanly to the signed release.
-2. Open Kunmit and grant Usage Access, Display over other apps, and notifications when prompted. Pick the apps to limit in **Limits**, then turn on monitoring.
-3. In **Work**, connect GitHub, enter the device code on GitHub, and install Kunmit Focus on the repositories you choose. Tap **Check for commits** after pushing.
+## What Kunmit includes
 
-Android can restrict background activity on some phones, so verify the block screen on your device before relying on it.
+- **A shared daily balance.** Ten minutes per qualifying commit; at most 90 minutes earned in a local calendar day. Today shows earned, used, remaining, qualifying commits, streak, latest work, and last sync.
+- **App limits that you control.** Select any installed apps, switch monitoring on or off, and see a block screen when your time is exhausted. One five-minute emergency unlock is available each day.
+- **GitHub rewards with clear rules.** Kunmit checks commits from repositories you authorize through the [Kunmit Focus GitHub App](https://github.com/apps/kunmit-focus). Work shows recent commits and why a commit did or did not qualify.
+- **Reminders and offline use.** Set daytime and evening reminders. Kunmit sends them while online if you have not earned a qualifying commit that day. Previously earned time remains usable offline.
+- **Local-first privacy.** Your app choices, usage balance, and reward history stay on your phone. GitHub access uses device sign-in and read-only repository permissions. There is no Kunmit server, advertising, or analytics SDK.
 
-## Real device screenshots
+To qualify, a commit must be authored by the signed-in GitHub user, have a committer date of today in the phone's local time, have exactly one parent, and change at least three non-blank lines. Each SHA earns time once, and a repeated change fingerprint cannot earn twice in one day. See the [full product rules](PLAN.md#2-product-rules).
 
-<p><img src="docs/screenshots/today.jpg" width="250" alt="Today screen showing earned balance"> <img src="docs/screenshots/work.jpg" width="250" alt="Work screen showing GitHub commits"> <img src="docs/screenshots/limits.jpg" width="250" alt="Limits screen showing app selection"> <img src="docs/screenshots/account.jpg" width="250" alt="Account screen showing permission and GitHub settings"></p>
+## Install and get started
 
-Captured on the owner's OnePlus 8T 5G. These images show the tested GitHub reward build; the newer dashboard and reminder controls are not visible in them. The [approved design and comparison notes](docs/design/README.md) remain available for contributors.
+1. Download the **signed APK** from the [latest GitHub release](https://github.com/alinawazcode/kunmit/releases/latest) on an Android 8.0 or newer phone.
+2. Open Kunmit and grant **Usage Access**, **Display over other apps**, and **Notifications**. In **Limits**, choose apps and start monitoring.
+3. In **Work**, connect GitHub with the device code, install Kunmit Focus for the repositories you choose, then tap **Check for commits** after pushing work.
 
-## Privacy and permissions
+Check that blocking works on your own phone after setup; Android background restrictions vary by device. The [phone test checklist](docs/TESTING.md) covers monitoring, reward, reminder, and date-change cases.
 
-Kunmit stores selected apps, time balances, reward records, and encrypted GitHub tokens on your device. It has no Kunmit server, analytics SDK, or advertising SDK. It contacts GitHub to sign in and check repositories. The GitHub App requests read-only repository Contents and Metadata for repositories you select. See [PRIVACY.md](PRIVACY.md) for data handling and [SECURITY.md](SECURITY.md) for reporting issues.
+## Privacy, permissions, and control
 
-| Android access | Why |
-|---|---|
-| Usage Access | Detect which app is in the foreground |
+Kunmit stores selected apps, daily balances, reward records, and an encrypted GitHub session locally. It contacts GitHub for sign-in and commit checks. You can stop monitoring, sign out, revoke the GitHub App installation, clear app data, or uninstall at any time. See [Privacy](PRIVACY.md) and [Security](SECURITY.md).
+
+| Access | Purpose |
+|:---|:---|
+| Usage Access | Detect the foreground app and account for time spent |
 | Display over other apps | Show the block screen |
-| Foreground service | Keep monitoring while enabled |
-| Notifications | Show monitoring and optional work reminders |
-| Internet and network state | Check GitHub and send reminders only while online |
-| Start after reboot | Restore monitoring and reminder schedules |
+| Foreground service and notifications | Keep monitoring visible and deliver optional reminders |
+| Internet and network state | Check GitHub and send reminders while online |
+| Start after reboot | Restore enabled monitoring and reminder schedules |
 
-Kunmit is a voluntary focus tool. Revoking permissions, uninstalling, or changing the phone clock can affect enforcement.
+## Build and contribute
 
-## Build and test
+Kunmit is built with Kotlin, Jetpack Compose, Room, DataStore, and WorkManager. A pure Kotlin `:core` module holds the reward and time rules. Minimum SDK is 26. GitHub Actions builds and tests the app, so an Android emulator is not required for contributors with limited local storage. See the [architecture](docs/ARCHITECTURE.md), [development plan](PLAN.md), and [contribution guide](CONTRIBUTING.md).
 
-The project uses Kotlin, Jetpack Compose, Room, DataStore, WorkManager, and a pure Kotlin `:core` module. [Architecture](docs/ARCHITECTURE.md) explains the data flow. Minimum SDK is 26. CI builds the debug APK and runs unit tests in [Android build](.github/workflows/android.yml). GitHub Actions is the recommended build path for laptops with limited storage; Android Studio and an emulator are not required.
-
-Set the public Gradle values `kunmitGithubClientId` and `kunmitGithubAppSlug` (or `KUNMIT_GITHUB_CLIENT_ID` and `KUNMIT_GITHUB_APP_SLUG`) for a local build. The current public values are `Iv23li1KEWM1CashDAqC` and `kunmit-focus`. Do not add a client secret, private key, token, or signing keystore to the repository.
+For a local build, set the public Gradle values `kunmitGithubClientId` and `kunmitGithubAppSlug`, or the corresponding `KUNMIT_GITHUB_CLIENT_ID` and `KUNMIT_GITHUB_APP_SLUG` environment variables. The public values for this app are `Iv23li1KEWM1CashDAqC` and `kunmit-focus`. Keep tokens, private keys, client secrets, and signing credentials out of the repository.
 
 ```text
 gradle :core:test :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Read the [phone test checklist](docs/TESTING.md) for the checks behind the release and device-specific follow-up checks.
-
-## Contribute
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for build and pull request guidance, [CHANGELOG.md](CHANGELOG.md) for changes, and [LICENSE](LICENSE) for the MIT license. Issues and pull requests are welcome.
+Read the [changelog](CHANGELOG.md), open an [issue](https://github.com/alinawazcode/kunmit/issues), or review the [MIT license](LICENSE).
