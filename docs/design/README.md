@@ -17,7 +17,7 @@ Compare the installed APK on the OnePlus 8T 5G against the prototype at the phon
 
 ## Latest phone captures (1 January 2027)
 
-The owner supplied four more OnePlus 8T captures and a 22-second recording of the released app. The captures replace the earlier public screenshot set: [Today](../screenshots/today.jpg), [Work](../screenshots/work.jpg), [Limits](../screenshots/limits.jpg), and [Account](../screenshots/account.jpg). The recording shows navigation through those screens and a GitHub check. It does not show the block screen or launcher icon, so those two comparisons remain open. The transparent [Commit Gate mark](commit-gate-mark.svg) retains the Android icon geometry and is now used by the README and website navigation.
+The owner supplied four more OnePlus 8T captures and a 22-second recording of the released app. The captures replace the earlier public screenshot set: [Today](../screenshots/today.jpg), [Work](../screenshots/work.jpg), [Limits](../screenshots/limits.jpg), and [Account](../screenshots/account.jpg). The recording shows navigation through those screens and a GitHub check. It does not show the block screen or launcher icon, so those two comparisons remain open. The recording has since been replaced by the produced 30-second promo in [`docs/media/kunmit-promo.mp4`](../media/kunmit-promo.mp4). The promo is marketing material, so it does not count as on-device evidence for the block screen or launcher icon either. The transparent [Commit Gate mark](commit-gate-mark.svg) retains the Android icon geometry and is now used by the README and website navigation.
 
 ## Second phone comparison (1 January 2027)
 

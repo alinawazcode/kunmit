@@ -24,10 +24,10 @@ Choose the apps that tend to pull you away. Connect your GitHub account and auth
 
 ### The app, on a real phone
 
-These are captures from the released app on a OnePlus 8T 5G. The walkthrough shows Today, Work, Limits, Account, and a GitHub check.
+The screenshots below are captures from the released app on a OnePlus 8T 5G. The 30-second promo video is produced material that covers the core flow: GitHub rewards, app limits, the pause screen and local-first privacy.
 
-<p align="center"><a href="https://alinawazcode.github.io/kunmit/#demo"><img src="docs/screenshots/today.jpg" width="220" alt="Play the 22-second Kunmit walkthrough, starting on the Today screen"></a></p>
-<p align="center"><a href="https://alinawazcode.github.io/kunmit/#demo"><strong>▶ Watch the 22-second walkthrough</strong></a> · <a href="https://alinawazcode.github.io/kunmit/walkthrough.mp4">Open the MP4</a></p>
+<p align="center"><a href="https://alinawazcode.github.io/kunmit/#demo"><img src="docs/media/kunmit-promo-poster.jpg" width="220" alt="Play the 30-second Kunmit promo video, which opens on the question: what if every commit earned your break?"></a></p>
+<p align="center"><a href="https://alinawazcode.github.io/kunmit/#demo"><strong>▶ Watch the 30-second promo</strong></a> · <a href="https://alinawazcode.github.io/kunmit/promo.mp4">Open the MP4</a></p>
 
 | Today | Work | Limits | Account |
 |:---:|:---:|:---:|:---:|
