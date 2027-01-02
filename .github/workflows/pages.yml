@@ -33,7 +33,8 @@ jobs:
           cp -R site/fonts public/fonts
           cp docs/design/commit-gate-mark.svg public/logo.svg
           cp docs/screenshots/{today,work,limits,account}.jpg public/
-          cp docs/media/kunmit-walkthrough.mp4 public/walkthrough.mp4
+          cp docs/media/kunmit-promo.mp4 public/promo.mp4
+          cp docs/media/kunmit-promo-poster.jpg public/promo-poster.jpg
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
